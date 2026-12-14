@@ -51,8 +51,12 @@ export const deploymentSchema = z
     }
   })
 
-export function enforceProductionConfig(env) {
+export const orderSecret = z.string().trim().min(32)
+
+export function enforceProductionConfig(env, { business = false } = {}) {
   if (env.VERCEL_ENV !== "production") return
+  if (business && !orderSecret.safeParse(env.ORDER_SERVER_SECRET).success)
+    throw new Error("Configuración operativa incompleta: ORDER_SERVER_SECRET")
   const result = deploymentSchema.safeParse(env)
   if (!result.success) {
     throw new Error(

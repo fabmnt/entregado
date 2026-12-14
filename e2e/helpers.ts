@@ -1,4 +1,4 @@
-import { expect, type Page } from "@playwright/test"
+import { expect, test, type Page } from "@playwright/test"
 
 export const E2E_PREFIX = "E2E"
 
@@ -12,11 +12,12 @@ export function uniqueId(): string {
 
 export type TestOwner = { name: string; email: string; password: string }
 
+let ownerNumber = 0
 export function makeOwner(): TestOwner {
   const id = uniqueId()
   return {
     name: `${E2E_PREFIX} Owner ${id}`,
-    email: `e2e.${id}@entregado.test`,
+    email: `e2e.${test.info().workerIndex * 8 + ++ownerNumber}@entregado.test`,
     password: E2E_PASSWORD,
   }
 }
@@ -31,6 +32,17 @@ export async function registerOwner(
   await page.getByLabel("Correo").fill(owner.email)
   await page.getByLabel("Contraseña").fill(owner.password)
   await page.getByRole("button", { name: "Crear cuenta" }).click()
+  await expect(page).toHaveURL(/\/account-help\?sent=1$/)
+  const inbox = await page.request.get(
+    "http://127.0.0.1:33214/" + encodeURIComponent(owner.email)
+  )
+  expect(inbox.ok()).toBeTruthy()
+  const link = new URL(await inbox.text())
+  expect(link.origin).toBe("http://localhost:4328")
+  expect(link.pathname).toBe("/api/auth/verify-email")
+  await page.goto(link.href)
+  await expect(page).toHaveURL(/\/login$/)
+  await signIn(page, owner)
   await expect(page).toHaveURL(/\/admin$/)
 }
 

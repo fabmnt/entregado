@@ -11,7 +11,12 @@ Antes de promover, ejecutar `pnpm ops:check` con el conjunto completo de variabl
 aprobadas. Valida orígenes HTTPS, dominios distintos, pareja Convex cloud/site,
 `SITE_URL` igual al dominio business y contenido legal y soporte configurados.
 El comando no carga `.env` ni imprime valores. Configurar las variables públicas
-en ambos proyectos, `SITE_URL` y `BETTER_AUTH_SECRET` solo en Convex. Añadir DNS
+en ambos proyectos y `SITE_URL` en ambos builds y en Convex. Configurar
+`ORDER_SERVER_SECRET` con al menos 32 caracteres aleatorios solo en la aplicación
+de negocios y Convex, con el mismo valor en ambos. Configurar `BETTER_AUTH_SECRET`,
+`BETA_ALLOWED_EMAILS`, `RESEND_API_KEY` y `AUTH_EMAIL_FROM` solo en Convex.
+Seguir [la guía de cuentas](../packages/backend/ACCOUNT_SECURITY.md) para verificar
+el remitente, invitar a propietarios y aprovisionar el administrador. Añadir DNS
 y certificados en Vercel, comprobar ambos dominios y cookies de sesión en staging.
 Las variables públicas se incorporan al build: un cambio requiere reconstruir.
 

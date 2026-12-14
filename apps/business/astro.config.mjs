@@ -7,7 +7,7 @@ import vercel from "@astrojs/vercel"
 import tailwindcss from "@tailwindcss/vite"
 import { defineConfig } from "astro/config"
 
-enforceProductionConfig(process.env)
+enforceProductionConfig(process.env, { business: true })
 
 // https://astro.build/config
 export default defineConfig({

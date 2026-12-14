@@ -48,13 +48,14 @@ const { product } = Astro.props
       <form method="post">
         <input type="hidden" name="productId" value={product.id} />
         <button
+          disabled={product.stock === 0}
           type="submit"
           name="intent"
           value="add"
           aria-label={`Agregar ${product.name}`}
           class="focus-visible:ring-offset-sage rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:outline-none"
         >
-          Agregar
+          {product.stock === 0 ? "Agotado" : "Agregar"}
         </button>
       </form>
     </div>

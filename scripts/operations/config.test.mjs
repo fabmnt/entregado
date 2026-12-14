@@ -54,3 +54,18 @@ for (const field of [
     )
   })
 }
+
+test("solo la tienda necesita la clave de pedidos en producción", async () => {
+  const { enforceProductionConfig } = await import("./config.mjs")
+  const env = { ...valid, VERCEL_ENV: "production" }
+  assert.throws(
+    () => enforceProductionConfig(env, { business: true }),
+    /ORDER_SERVER_SECRET/
+  )
+  assert.doesNotThrow(() =>
+    enforceProductionConfig(
+      { ...env, ORDER_SERVER_SECRET: "x".repeat(32) },
+      { business: true }
+    )
+  )
+})

@@ -1,5 +1,6 @@
 ---
-import { nicaraguaLocalDigits } from "@entregado/utils"
+import { isBusinessOpen, nicaraguaLocalDigits } from "@entregado/utils"
+import { api, getConvexClient } from "../lib/convex"
 import ProductCard from "../components/product-card.astro"
 import Layout from "../layouts/main.astro"
 import { getStorefront } from "../lib/businesses"
@@ -20,7 +21,17 @@ if (!store) {
   return Astro.rewrite("/404")
 }
 
-const { business, products } = store
+const { business } = store
+const cursor = Astro.url.searchParams.get("cursor")
+const catalog = await getConvexClient().query(api.products.listForStore, {
+  slug,
+  paginationOpts: { numItems: 24, cursor },
+})
+const products = catalog.page
+const recent = (Astro.cookies.get(`recent-orders-${slug}`)?.value ?? "")
+  .split(",")
+  .filter((id) => /^[a-z0-9]+$/.test(id))
+  .slice(0, 5)
 const whatsapp = business.whatsapp
 const cart = readCart(Astro.cookies, slug)
 
@@ -30,13 +41,16 @@ if (Astro.request.method === "POST") {
 
   if (
     String(form.get("intent") ?? "") === "add" &&
-    products.some((product) => product.id === productId)
+    products.some((product) => product.id === productId && product.stock !== 0)
   ) {
     writeCart(Astro.cookies, slug, addCartItem(cart, productId))
   }
 
   // Back to the product card so the page does not jump to the top.
-  return Astro.redirect(`/${business.slug}#product-${productId}`, 303)
+  return Astro.redirect(
+    `/${business.slug}${Astro.url.search}#product-${encodeURIComponent(productId)}`,
+    303
+  )
 }
 
 const cartCount = cartUnitCount(cart)
@@ -123,6 +137,85 @@ const year = new Date().getFullYear()
         </div>
       </div>
     </header>
+    <aside
+      class="bg-sage mx-auto mt-6 max-w-7xl space-y-2 rounded-2xl px-5 py-4 text-sm md:px-10"
+      aria-label="Información de pedidos"
+    >
+      <p>
+        {
+          !isBusinessOpen(business.operations, Date.now())
+            ? "Cerrado ahora"
+            : "Abierto para pedidos"
+        } · Preparación: {business.operations?.preparationMinutes ?? 30} minutos ·
+        Delivery: C$ {business.operations?.deliveryFee ?? 0}
+      </p>
+      <p>
+        Entregas: {business.operations?.pickup !== false ? "Retiro" : ""}{
+          business.operations?.delivery !== false ? " · Delivery" : ""
+        }. Pagos: {
+          (
+            business.operations?.paymentMethods ?? [
+              "cash_on_delivery",
+              "transfer",
+            ]
+          )
+            .map((method) =>
+              method === "transfer" ? "Transferencia" : "Efectivo"
+            )
+            .join(" · ")
+        }
+      </p>
+      <details>
+        <summary>Horario de Nicaragua</summary>
+        {
+          business.operations?.schedule.map((day) => (
+            <p>
+              {
+                [
+                  "Domingo",
+                  "Lunes",
+                  "Martes",
+                  "Miércoles",
+                  "Jueves",
+                  "Viernes",
+                  "Sábado",
+                ][day.day]
+              }
+              : {day.opens} a {day.closes} (Nicaragua)
+            </p>
+          ))
+        }
+        {
+          !business.operations?.schedule.length && (
+            <p>Sin restricción de horario.</p>
+          )
+        }
+      </details>
+      {
+        recent.map((id, i) => (
+          <a class="mr-4 underline" href={`/${slug}/order/${id}`}>
+            Pedido reciente {i + 1}
+          </a>
+        ))
+      }
+      {
+        !catalog.isDone && (
+          <a
+            class="underline"
+            href={`/${slug}?cursor=${encodeURIComponent(catalog.continueCursor)}`}
+          >
+            Más productos
+          </a>
+        )
+      }
+      {
+        cursor && (
+          <a class="ml-4 underline" href={`/${slug}`}>
+            Inicio del catálogo
+          </a>
+        )
+      }
+    </aside>
 
     <main>
       <section

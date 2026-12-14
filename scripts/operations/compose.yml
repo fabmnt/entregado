@@ -6,7 +6,7 @@ services:
       - "127.0.0.1:33211:3211"
     environment:
       CONVEX_CLOUD_ORIGIN: http://127.0.0.1:33210
-      CONVEX_SITE_ORIGIN: http://127.0.0.1:33211
+      CONVEX_SITE_ORIGIN: http://127.0.0.1:3211
       DISABLE_BEACON: "true"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3210/version"]
@@ -21,10 +21,17 @@ services:
       - "127.0.0.1:33213:3211"
     environment:
       CONVEX_CLOUD_ORIGIN: http://127.0.0.1:33212
-      CONVEX_SITE_ORIGIN: http://127.0.0.1:33213
+      CONVEX_SITE_ORIGIN: http://127.0.0.1:3211
       DISABLE_BEACON: "true"
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3210/version"]
       interval: 2s
       timeout: 5s
       retries: 60
+  mailbox:
+    image: node@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498
+    command: ["node", "/mailbox.mjs"]
+    volumes:
+      - ./mailbox.mjs:/mailbox.mjs:ro
+    ports:
+      - "127.0.0.1:33214:8080"

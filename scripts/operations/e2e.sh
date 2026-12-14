@@ -13,7 +13,7 @@ for file in packages/backend/.env* apps/web/.env* apps/business/.env*; do
     exit 1
   fi
 done
-for port in 33210 33211 33212 33213 4327 4328; do
+for port in 33210 33211 33212 33213 33214 4327 4328; do
   if curl -s --max-time 1 "http://localhost:$port" >/dev/null || curl -s --max-time 1 "http://127.0.0.1:$port" >/dev/null; then
     echo "Puerto reservado ocupado: $port" >&2
     exit 1
@@ -39,7 +39,19 @@ export SITE_URL=http://localhost:4328
 export PUBLIC_BUSINESS_URL=http://localhost:4328
 export PUBLIC_WEB_URL=http://localhost:4327
 export E2E_ISOLATED=1 E2E_WEB_PORT=4327 E2E_BUSINESS_PORT=4328
-pnpm --filter @entregado/backend exec convex deploy --yes --codegen disable
+# Point only the temporary backend copy at the local inbox.
+cp -R packages/backend/{convex,package.json,convex.json} "$scratch/"
+ln -s "$PWD/packages/backend/node_modules" "$scratch/node_modules"
+sed -i 's@https://api.resend.com/emails@http://mailbox:8080/emails@' "$scratch/convex/accountPolicy.ts"
+grep -q 'http://mailbox:8080/emails' "$scratch/convex/accountPolicy.ts"
+deploy_fixture() {
+  (cd "$scratch" && ./node_modules/.bin/convex deploy --yes --codegen disable)
+}
+export ORDER_SERVER_SECRET=$(openssl rand -hex 32)
+deploy_fixture
+for setting in "ORDER_SERVER_SECRET=$ORDER_SERVER_SECRET" "AUTH_EMAIL_FROM=test@entregado.test" "RESEND_API_KEY=local-inbox" "BETA_ALLOWED_EMAILS=$(printf 'e2e.%s@entregado.test,' {1..64})"; do
+  pnpm --filter @entregado/backend exec convex env set "${setting%%=*}" "${setting#*=}" >/dev/null 2>&1
+done
 pnpm --filter @entregado/backend exec convex env set SITE_URL "$SITE_URL"
 pnpm --filter @entregado/backend exec convex env set BETTER_AUTH_SECRET "$(openssl rand -hex 32)"
 # Seed a public business explicitly; directory specs must not depend on shared data.
@@ -47,6 +59,7 @@ cat > "$scratch/businesses.json" <<'JSON'
 [{"slug":"e2e-directory","name":"E2E Directory","kind":"food","description":"Synthetic directory fixture","advantages":"Synthetic","scope":"Synthetic","productPitch":"Synthetic"}]
 JSON
 pnpm --filter @entregado/backend exec convex import --table businesses "$scratch/businesses.json"
+pnpm exec playwright test "$@"
 # Recovery rehearsal uses only this run's synthetic data and a second empty backend.
 pnpm --filter @entregado/backend exec convex export --path "$scratch/source.zip" --include-file-storage
 "${compose[@]}" --profile recovery up -d --wait recovery
@@ -55,10 +68,9 @@ export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:33212
 CONVEX_SELF_HOSTED_ADMIN_KEY=$("${compose[@]}" exec -T recovery ./generate_admin_key.sh)
 export CONVEX_SELF_HOSTED_ADMIN_KEY
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::add-mask::$CONVEX_SELF_HOSTED_ADMIN_KEY"; fi
-pnpm --filter @entregado/backend exec convex deploy --yes --codegen disable
+deploy_fixture
 pnpm --filter @entregado/backend exec convex import "$scratch/source.zip"
 pnpm --filter @entregado/backend exec convex export --path "$scratch/restored.zip" --include-file-storage
 python3 scripts/operations/compare-backups.py "$scratch/source.zip" "$scratch/restored.zip"
 export CONVEX_SELF_HOSTED_URL=http://127.0.0.1:33210
 export CONVEX_SELF_HOSTED_ADMIN_KEY=$source_key
-pnpm exec playwright test "$@"

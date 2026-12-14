@@ -21,12 +21,22 @@ export const productFormSchema = z.object({
       const parsed = Number(value.replace(",", "."))
       return Number.isFinite(parsed) && parsed >= 0
     }, "El precio debe ser 0 o más"),
+  stock: z
+    .string()
+    .optional()
+    .default("")
+    .refine(
+      (value) =>
+        value === "" ||
+        (Number.isSafeInteger(Number(value)) && Number(value) >= 0),
+      "Existencias inválidas"
+    ),
   available: z.boolean(),
   supportsDelivery: z.boolean(),
 })
 
 export type ProductFieldErrors = Partial<
-  Record<"name" | "description" | "price" | "photo", string>
+  Record<"name" | "description" | "price" | "photo" | "stock", string>
 >
 
 export type ProductMutationResult =
@@ -131,6 +141,7 @@ export async function createProduct(
       description: parsed.data.description,
       price: parsePrice(parsed.data.price),
       available: parsed.data.available,
+      stock: parsed.data.stock === "" ? undefined : Number(parsed.data.stock),
       supportsDelivery: parsed.data.supportsDelivery,
       ...(photoStorageId ? { photoStorageId } : {}),
     })
@@ -175,10 +186,12 @@ export async function updateProduct(
     const product = await getConvexClient(token).mutation(api.products.update, {
       slug,
       productId,
+      clearStock: parsed.data.stock === "",
       name: parsed.data.name,
       description: parsed.data.description,
       price: parsePrice(parsed.data.price),
       available: parsed.data.available,
+      stock: parsed.data.stock === "" ? undefined : Number(parsed.data.stock),
       supportsDelivery: parsed.data.supportsDelivery,
       clearPhoto: options.clearPhoto,
       ...(options.photoStorageId

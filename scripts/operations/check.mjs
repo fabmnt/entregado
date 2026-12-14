@@ -1,5 +1,7 @@
-import { deploymentSchema } from "./config.mjs"
-const result = deploymentSchema.safeParse(process.env)
+import { deploymentSchema, orderSecret } from "./config.mjs"
+const result = deploymentSchema
+  .safeExtend({ ORDER_SERVER_SECRET: orderSecret })
+  .safeParse(process.env)
 if (!result.success) {
   // Only field names and fixed schema messages, never supplied values.
   for (const issue of result.error.issues)

@@ -13,6 +13,7 @@
         "PUBLIC_CONVEX_URL",
         "PUBLIC_CONVEX_SITE_URL",
         "SITE_URL",
+        "ORDER_SERVER_SECRET",
         "PUBLIC_PRIVACY_TEXT",
         "PUBLIC_TERMS_TEXT",
         "PUBLIC_SUPPORT_URL"

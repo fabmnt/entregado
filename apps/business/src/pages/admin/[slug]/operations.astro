@@ -1,0 +1,175 @@
+---
+import AdminNav from "../../../components/admin-nav.astro"
+import Layout from "../../../layouts/main.astro"
+import { getManagedBusiness } from "../../../lib/businesses"
+import { api, getConvexClient } from "../../../lib/convex"
+
+const slug = Astro.params.slug
+const token = Astro.locals.convexToken
+if (!slug || !token) return new Response(null, { status: 404 })
+const business = await getManagedBusiness(slug, token)
+if (!business) return new Response(null, { status: 404 })
+let settings = business.operations ?? {
+  manuallyClosed: false,
+  pickup: true,
+  delivery: true,
+  deliveryFee: 0,
+  preparationMinutes: 30,
+  paymentMethods: ["cash_on_delivery", "transfer"],
+  schedule: [],
+}
+let message = ""
+const days = [
+  "Domingo",
+  "Lunes",
+  "Martes",
+  "Miércoles",
+  "Jueves",
+  "Viernes",
+  "Sábado",
+]
+if (Astro.request.method === "POST") {
+  const form = await Astro.request.formData()
+  settings = {
+    manuallyClosed: form.has("manuallyClosed"),
+    pickup: form.has("pickup"),
+    delivery: form.has("delivery"),
+    deliveryFee: Number(form.get("deliveryFee")),
+    preparationMinutes: Number(form.get("preparationMinutes")),
+    paymentMethods: ["cash_on_delivery", "transfer"].filter((method) =>
+      form.has(method)
+    ) as typeof settings.paymentMethods,
+    schedule: days.flatMap((_, day) =>
+      form.has(`day-${day}`)
+        ? [
+            {
+              day,
+              opens: String(form.get(`opens-${day}`)),
+              closes: String(form.get(`closes-${day}`)),
+            },
+          ]
+        : []
+    ),
+  }
+  try {
+    await getConvexClient(token).mutation(api.operations.update, {
+      slug,
+      settings,
+    })
+    message = "Configuración guardada"
+  } catch {
+    message =
+      "Revisa los horarios, la tarifa, las entregas y los métodos de pago"
+  }
+}
+---
+
+<Layout title={`Operación | ${business.name}`}>
+  <main class="mx-auto max-w-3xl space-y-6 p-6">
+    <AdminNav slug={slug} name={business.name} current="operations" />
+    <h2 class="text-xl font-medium">Operación del negocio</h2>
+    {message && <p role="status">{message}</p>}
+    <form
+      method="post"
+      class="flex flex-col gap-6 [&_input]:rounded [&_input]:border [&_input]:p-2"
+    >
+      <label
+        ><input
+          type="checkbox"
+          name="manuallyClosed"
+          checked={settings.manuallyClosed}
+        /> Cerrar temporalmente los pedidos</label
+      >
+      <fieldset class="space-y-3">
+        <legend>Entregas</legend>
+        <label class="block"
+          ><input type="checkbox" name="pickup" checked={settings.pickup} /> Retiro
+          en el negocio</label
+        >
+        <label class="block"
+          ><input type="checkbox" name="delivery" checked={settings.delivery} /> Delivery</label
+        >
+        <label class="block"
+          >Tarifa fija de delivery (C$) <input
+            name="deliveryFee"
+            type="number"
+            min="0"
+            max="100000"
+            step="0.01"
+            required
+            value={settings.deliveryFee}
+          /></label
+        >
+        <label class="block"
+          >Preparación (minutos) <input
+            name="preparationMinutes"
+            type="number"
+            min="0"
+            max="1440"
+            required
+            value={settings.preparationMinutes}
+          /></label
+        >
+      </fieldset>
+      <fieldset>
+        <legend>Métodos de pago</legend>
+        <label class="block"
+          ><input
+            type="checkbox"
+            name="cash_on_delivery"
+            checked={settings.paymentMethods.includes("cash_on_delivery")}
+          /> Efectivo</label
+        >
+        <label class="block"
+          ><input
+            type="checkbox"
+            name="transfer"
+            checked={settings.paymentMethods.includes("transfer")}
+          /> Transferencia</label
+        >
+      </fieldset>
+      <fieldset class="space-y-3">
+        <legend>Horario de Nicaragua</legend>
+        <p>
+          Activa los días de atención. Sin días seleccionados, se aceptan
+          pedidos a cualquier hora. Para cerrar, usa el cierre temporal. Cada
+          intervalo debe terminar el mismo día.
+        </p>
+        {
+          days.map((name, day) => {
+            const interval = settings.schedule.find((d) => d.day === day)
+            return (
+              <div class="flex flex-wrap items-center gap-3">
+                <label>
+                  <input
+                    type="checkbox"
+                    name={`day-${day}`}
+                    checked={Boolean(interval)}
+                  />{" "}
+                  {name}
+                </label>
+                <input
+                  aria-label={`Apertura ${name}`}
+                  type="time"
+                  name={`opens-${day}`}
+                  value={interval?.opens ?? "08:00"}
+                  required
+                />
+                <input
+                  aria-label={`Cierre ${name}`}
+                  type="time"
+                  name={`closes-${day}`}
+                  value={interval?.closes ?? "18:00"}
+                  required
+                />
+              </div>
+            )
+          })
+        }
+      </fieldset>
+      <button class="rounded-full bg-primary px-6 py-3 text-primary-foreground"
+        >Guardar configuración</button
+      >
+    </form>
+  </main>
+</Layout>

@@ -6,3 +6,4 @@ export {
   toE164Nicaragua,
   whatsappMeUrl,
 } from "./phone"
+export { isBusinessOpen } from "./operations"
