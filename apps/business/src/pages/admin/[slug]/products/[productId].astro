@@ -58,6 +58,7 @@ let formValues = {
   name: product.name,
   description: product.description,
   price: String(product.price),
+  stock: product.stock === undefined ? "" : String(product.stock),
   available: product.available,
   supportsDelivery: product.supportsDelivery,
 }
@@ -81,6 +82,7 @@ if (Astro.request.method === "POST") {
       name: String(form.get("name") ?? ""),
       description: String(form.get("description") ?? ""),
       price: String(form.get("price") ?? ""),
+      stock: String(form.get("stock") ?? ""),
       available: form.get("available") === "on",
       supportsDelivery: form.get("supportsDelivery") === "on",
     }
@@ -128,6 +130,10 @@ if (Astro.request.method === "POST") {
             name: result.product.name,
             description: result.product.description,
             price: String(result.product.price),
+            stock:
+              result.product.stock === undefined
+                ? ""
+                : String(result.product.stock),
             available: result.product.available,
             supportsDelivery: result.product.supportsDelivery,
           }
@@ -171,6 +177,21 @@ if (Astro.request.method === "POST") {
         ) : null
       }
       <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="stock">Existencias (opcional)</FieldLabel>
+          <Input
+            id="stock"
+            name="stock"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={formValues.stock}
+          />
+          <FieldDescription
+            >Vacío: sin control de inventario. Cero: agotado.</FieldDescription
+          >
+          {fieldErrors.stock && <FieldError>{fieldErrors.stock}</FieldError>}
+        </Field>
         <Field data-invalid={fieldErrors.name ? true : undefined}>
           <FieldLabel htmlFor="name">Nombre</FieldLabel>
           <Input

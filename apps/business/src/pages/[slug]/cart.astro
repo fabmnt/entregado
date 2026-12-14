@@ -12,7 +12,9 @@ import {
   NativeSelectOption,
 } from "@workspace/ui/components/native-select"
 import { Textarea } from "@workspace/ui/components/textarea"
-import { formatCordoba } from "@entregado/utils"
+import { isBusinessOpen, formatCordoba } from "@entregado/utils"
+import { createHmac, randomUUID } from "node:crypto"
+import { api, getConvexClient } from "../../lib/convex"
 import Layout from "../../layouts/main.astro"
 import { getWebAppUrl } from "../../lib/web-url"
 import { fieldErrorsFromZod, getStorefront } from "../../lib/businesses"
@@ -47,7 +49,32 @@ if (!store) {
 const webUrl = getWebAppUrl()
 const cart = readCart(Astro.cookies, slug)
 
-const lines = toCartLines(cart, store.products)
+const cartProducts = await Promise.all(
+  cart.map((item) =>
+    getConvexClient()
+      .query(api.products.getAvailableForStore, {
+        slug,
+        productId:
+          item.productId as import("@entregado/backend").Id<"products">,
+      })
+      .catch(() => null)
+  )
+)
+const lines = toCartLines(
+  cart,
+  cartProducts.filter((p): p is NonNullable<typeof p> => p !== null)
+)
+const operations = store.business.operations
+const storeOpen = isBusinessOpen(operations, Date.now())
+const canPickup = operations?.pickup !== false
+const keyCookie = `checkout-${slug}`
+const checkoutKey = Astro.cookies.get(keyCookie)?.value ?? randomUUID()
+Astro.cookies.set(keyCookie, checkoutKey, {
+  path: "/",
+  httpOnly: true,
+  sameSite: "lax",
+  secure: import.meta.env.PROD,
+})
 const droppedProducts = lines.length !== cart.length
 
 // Keep the cookie in sync with the catalog so a hidden or deleted product
@@ -66,23 +93,28 @@ if (droppedProducts) {
 const unitCount = lines.reduce((sum, line) => sum + line.quantity, 0)
 const total = lines.reduce((sum, line) => sum + line.lineTotal, 0)
 const canDeliver =
-  lines.length > 0 && lines.every((line) => line.supportsDelivery)
+  operations?.delivery !== false &&
+  lines.length > 0 &&
+  lines.every((line) => line.supportsDelivery)
 
 let formValues = {
   buyerName: "",
   buyerPhone: "",
   fulfillment: canDeliver ? "delivery" : "pickup",
-  paymentMethod: "cash_on_delivery",
+  paymentMethod: String(operations?.paymentMethods[0] ?? "cash_on_delivery"),
   buyerLocation: "",
 }
 let fieldErrors: CheckoutFieldErrors = {}
 let formError = ""
 
 if (Astro.request.method === "POST") {
+  if (Astro.request.headers.get("origin") !== Astro.url.origin)
+    return new Response("Origen no permitido", { status: 403 })
   const form = await Astro.request.formData()
   const intent = String(form.get("intent") ?? "")
 
   if (intent === "update") {
+    Astro.cookies.delete(keyCookie, { path: "/" })
     const parsed = cartItemSchema.safeParse({
       productId: form.get("productId"),
       quantity: form.get("quantity"),
@@ -98,6 +130,7 @@ if (Astro.request.method === "POST") {
   }
 
   if (intent === "remove") {
+    Astro.cookies.delete(keyCookie, { path: "/" })
     writeCart(
       Astro.cookies,
       slug,
@@ -107,6 +140,7 @@ if (Astro.request.method === "POST") {
   }
 
   if (intent === "clear") {
+    Astro.cookies.delete(keyCookie, { path: "/" })
     clearCart(Astro.cookies, slug)
     return Astro.redirect(`/${slug}/cart`, 303)
   }
@@ -132,8 +166,26 @@ if (Astro.request.method === "POST") {
         quantity: line.quantity,
       }))
       writeCart(Astro.cookies, slug, checkoutItems)
-      const result = await createOrder(slug, checkoutItems, parsed.data)
+      const result = await createOrder(slug, checkoutItems, parsed.data, {
+        source: createHmac("sha256", import.meta.env.ORDER_SERVER_SECRET ?? "")
+          .update(Astro.clientAddress)
+          .digest("hex"),
+        idempotencyKey: checkoutKey,
+      })
       if (result.ok) {
+        Astro.cookies.delete(keyCookie, { path: "/" })
+        const recentName = `recent-orders-${slug}`
+        const recent = (Astro.cookies.get(recentName)?.value ?? "")
+          .split(",")
+          .filter((id) => /^[a-z0-9]+$/.test(id))
+          .slice(0, 4)
+        Astro.cookies.set(recentName, [result.order.id, ...recent].join(","), {
+          path: "/",
+          httpOnly: true,
+          sameSite: "lax",
+          maxAge: 2592000,
+          secure: import.meta.env.PROD,
+        })
         clearCart(Astro.cookies, slug)
         return Astro.redirect(`/${slug}/order/${result.order.id}`, 303)
       }
@@ -145,6 +197,14 @@ if (Astro.request.method === "POST") {
     }
   }
 }
+const checkoutTotal =
+  Math.round(
+    (total +
+      (formValues.fulfillment === "delivery"
+        ? (operations?.deliveryFee ?? 0)
+        : 0)) *
+      100
+  ) / 100
 const focusRing =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-background focus-visible:outline-none"
 const focusRingSage = focusRing.replace("offset-background", "offset-sage")
@@ -200,6 +260,13 @@ const linkButton =
       class="mx-auto flex w-full max-w-7xl flex-col gap-10 px-5 pt-12 pb-24 md:px-10 md:pt-16"
     >
       <div class="flex flex-col gap-4">
+        {
+          !storeOpen && (
+            <p role="status">
+              El negocio está cerrado. Puedes preparar tu pedido para después.
+            </p>
+          )
+        }
         <h1
           class="font-display text-[2.6rem] leading-[1.02] font-semibold tracking-[-0.025em] text-primary md:text-6xl"
         >
@@ -409,7 +476,10 @@ const linkButton =
                       <NativeSelectOption value="delivery">
                         Delivery
                       </NativeSelectOption>
-                      <NativeSelectOption value="pickup">
+                      <NativeSelectOption
+                        value="pickup"
+                        disabled={operations?.pickup === false}
+                      >
                         Retiro en el negocio
                       </NativeSelectOption>
                     </NativeSelect>
@@ -421,7 +491,9 @@ const linkButton =
                   </Field>
                 ) : (
                   <p class="text-sm text-muted-foreground">
-                    Estos productos se retiran en el negocio.
+                    {canPickup
+                      ? "Estos productos se retiran en el negocio."
+                      : "No hay una modalidad de entrega disponible para estos productos."}
                   </p>
                 )}
                 {canDeliver ? (
@@ -476,10 +548,22 @@ const linkButton =
                         : undefined
                     }
                   >
-                    <NativeSelectOption value="cash_on_delivery">
+                    <NativeSelectOption
+                      value="cash_on_delivery"
+                      disabled={
+                        operations &&
+                        !operations.paymentMethods.includes("cash_on_delivery")
+                      }
+                    >
                       Efectivo al entregar
                     </NativeSelectOption>
-                    <NativeSelectOption value="transfer">
+                    <NativeSelectOption
+                      value="transfer"
+                      disabled={
+                        operations &&
+                        !operations.paymentMethods.includes("transfer")
+                      }
+                    >
                       Transferencia
                     </NativeSelectOption>
                   </NativeSelect>
@@ -497,13 +581,26 @@ const linkButton =
                   ) : null}
                 </Field>
               </FieldGroup>
+              <p>
+                Preparación aproximada: {operations?.preparationMinutes ?? 30}{" "}
+                minutos. Delivery: {formatCordoba(operations?.deliveryFee ?? 0)}
+                . Retiro sin tarifa.
+              </p>
+              <p
+                id="checkout-total"
+                data-subtotal={total}
+                data-fee={operations?.deliveryFee ?? 0}
+              >
+                Total con entrega: {formatCordoba(checkoutTotal)}
+              </p>
               <button
                 class:list={[primaryButton, focusRingSage, "w-full"]}
                 type="submit"
                 name="intent"
                 value="checkout"
+                disabled={!storeOpen || (!canDeliver && !canPickup)}
               >
-                Hacer pedido · {formatCordoba(total)}
+                Hacer pedido
               </button>
             </form>
           </div>
@@ -524,6 +621,9 @@ const linkButton =
   ) {
     const syncLocation = () => {
       const isDelivery = select.value === "delivery"
+      const summary = document.getElementById("checkout-total")
+      if (summary)
+        summary.textContent = `Total con entrega: C$ ${(Number(summary.dataset.subtotal) + (isDelivery ? Number(summary.dataset.fee) : 0)).toFixed(2)}`
       field.hidden = !isDelivery
       input.required = isDelivery
     }

@@ -27,6 +27,19 @@ export const paymentMethod = v.union(
 )
 export const paymentStatus = v.union(v.literal("pending"), v.literal("paid"))
 
+export const operationSettings = v.object({
+  manuallyClosed: v.boolean(),
+  pickup: v.boolean(),
+  delivery: v.boolean(),
+  deliveryFee: v.number(),
+  preparationMinutes: v.number(),
+  paymentMethods: v.array(paymentMethod),
+  // One interval per weekday, Sunday first. Empty means always open.
+  schedule: v.array(
+    v.object({ day: v.number(), opens: v.string(), closes: v.string() })
+  ),
+})
+
 export const businessFields = v.object({
   slug: v.string(),
   name: v.string(),
@@ -39,6 +52,7 @@ export const businessFields = v.object({
   phone: v.optional(v.string()),
   address: v.optional(v.string()),
   hours: v.optional(v.string()),
+  operations: v.optional(operationSettings),
   logoStorageId: v.optional(v.id("_storage")),
   ownerTokenIdentifier: v.optional(v.string()),
   suspendedAt: v.optional(v.number()),
@@ -63,6 +77,7 @@ export const managedBusiness = directoryBusiness.extend({
   phone: v.optional(v.string()),
   address: v.optional(v.string()),
   hours: v.optional(v.string()),
+  operations: v.optional(operationSettings),
   suspendedAt: v.union(v.number(), v.null()),
   suspensionReason: v.union(v.string(), v.null()),
 })
@@ -73,6 +88,7 @@ export const storeProduct = v.object({
   description: v.string(),
   price: v.number(),
   available: v.boolean(),
+  stock: v.optional(v.number()),
   supportsDelivery: v.boolean(),
   photoUrl: v.union(v.string(), v.null()),
 })
@@ -88,6 +104,7 @@ export const productFields = v.object({
   description: v.string(),
   price: v.number(),
   available: v.boolean(),
+  stock: v.optional(v.number()),
   supportsDelivery: v.optional(v.boolean()),
   photoStorageId: v.optional(v.id("_storage")),
 })
@@ -106,6 +123,7 @@ export const orderView = v.object({
   // Units across every item, so boards show a count without reading the lines.
   itemCount: v.number(),
   totalPrice: v.number(),
+  deliveryFee: v.optional(v.number()),
   buyerName: v.string(),
   buyerPhone: v.string(),
   buyerLocation: v.union(v.string(), v.null()),
@@ -163,6 +181,9 @@ export default defineSchema({
     status: orderStatus,
     open: v.boolean(),
     totalPrice: v.number(),
+    deliveryFee: v.optional(v.number()),
+    idempotencyKey: v.optional(v.string()),
+    requestFingerprint: v.optional(v.string()),
     paymentMethod: v.optional(paymentMethod),
     paymentStatus: v.optional(paymentStatus),
     paidAt: v.optional(v.number()),
@@ -172,6 +193,7 @@ export default defineSchema({
     cancelledAt: v.optional(v.number()),
   })
     .index("by_businessId", ["businessId"])
+    .index("by_businessId_and_idempotencyKey", ["businessId", "idempotencyKey"])
     .index("by_businessId_and_open", ["businessId", "open"])
     .index("by_businessId_and_fulfillment_and_status", [
       "businessId",
@@ -185,5 +207,6 @@ export default defineSchema({
     productName: v.string(),
     unitPrice: v.number(),
     quantity: v.number(),
+    inventoryReserved: v.optional(v.boolean()),
   }).index("by_orderId", ["orderId"]),
 })

@@ -101,6 +101,7 @@ async function toManagedBusiness(
     phone: doc.phone,
     address: doc.address,
     hours: doc.hours,
+    operations: doc.operations,
     suspendedAt: doc.suspendedAt ?? null,
     suspensionReason: doc.suspensionReason ?? null,
   }
@@ -334,6 +335,7 @@ export const updateProfile = mutation({
       ...(address ? { address } : {}),
       ...(hours ? { hours } : {}),
       ...(nextLogo ? { logoStorageId: nextLogo } : {}),
+      operations: business.operations,
       ownerTokenIdentifier: business.ownerTokenIdentifier,
       // replace() drops fields it does not list, so the admin suspension
       // state must be carried over explicitly.

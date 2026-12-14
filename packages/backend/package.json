@@ -12,19 +12,27 @@
     "lint": "eslint",
     "format": "prettier --write \"**/*.{ts,tsx}\"",
     "format:check": "prettier --check \"**/*.{ts,tsx}\"",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p convex"
+    "typecheck": "tsc --noEmit && tsc --noEmit -p convex",
+    "test": "vitest run"
   },
   "dependencies": {
     "@convex-dev/better-auth": "^0.12.5",
+    "@convex-dev/rate-limiter": "^0.4.3",
+    "@entregado/utils": "workspace:*",
     "better-auth": "~1.6.30",
-    "convex": "^1.45.0"
+    "convex": "^1.51.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@edge-runtime/vm": "^5.0.0",
     "@eslint/js": "^10",
     "@types/node": "^24",
+    "convex-test": "^0.0.76",
     "eslint": "^10",
     "globals": "^17",
     "typescript": "~6",
-    "typescript-eslint": "^8"
+    "typescript-eslint": "^8",
+    "vite": "^8.3.5",
+    "vitest": "^4.1.12"
   }
 }

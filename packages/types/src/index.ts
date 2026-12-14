@@ -41,6 +41,7 @@ export type ManagedBusiness = DirectoryBusiness & {
   whatsapp?: string
   phone?: string
   address?: string
+  operations?: OperationSettings
   hours?: string
   suspendedAt: number | null
   suspensionReason: string | null
@@ -51,6 +52,7 @@ export type StoreProduct = {
   name: string
   description: string
   price: number
+  stock?: number
   available: boolean
   supportsDelivery: boolean
   photoUrl: string | null
@@ -96,6 +98,7 @@ export type OrderView = {
   items: OrderItemView[]
   itemCount: number
   totalPrice: number
+  deliveryFee?: number
   buyerName: string
   buyerPhone: string
   buyerLocation: string | null
@@ -132,3 +135,13 @@ export const COUNTRY_ISO = "NI"
 export const PHONE_COUNTRY_CODE = "505"
 export const CURRENCY_CODE = "NIO"
 export const CURRENCY_SYMBOL = "C$"
+
+export type OperationSettings = {
+  manuallyClosed: boolean
+  pickup: boolean
+  delivery: boolean
+  deliveryFee: number
+  preparationMinutes: number
+  paymentMethods: PaymentMethod[]
+  schedule: { day: number; opens: string; closes: string }[]
+}
