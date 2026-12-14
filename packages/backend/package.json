@@ -17,10 +17,10 @@
   },
   "dependencies": {
     "@convex-dev/aggregate": "^0.4.1",
-    "@convex-dev/better-auth": "^0.12.5",
+    "@convex-dev/better-auth": "^0.13.1",
     "@convex-dev/rate-limiter": "^0.4.3",
     "@entregado/utils": "workspace:*",
-    "better-auth": "~1.6.30",
+    "better-auth": "~1.7.30",
     "convex": "^1.51.2",
     "zod": "^4.6.7"
   },
