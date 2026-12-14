@@ -13,7 +13,8 @@ export function canManageBusiness(
 ): boolean {
   return (
     user.kind === "admin" ||
-    business.ownerTokenIdentifier === user.tokenIdentifier
+    (user.kind === "business_owner" &&
+      business.ownerTokenIdentifier === user.tokenIdentifier)
   )
 }
 

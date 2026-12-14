@@ -345,3 +345,37 @@ test("editores antiguos conservan stock; desactivar inventario exige intención 
     (await t.run((ctx) => ctx.db.get("products", productId)))?.stock
   ).toBeUndefined()
 })
+
+test("el carrito omite identificadores inválidos, ajenos y ocultos sin duplicar productos", async () => {
+  const { t, productId, businessId } = await setup()
+  const [hidden, foreign] = await t.run(async (ctx) => {
+    const other = await ctx.db.insert("businesses", {
+      slug: "other",
+      name: "Other",
+      kind: "food",
+      description: "",
+      advantages: "",
+      scope: "",
+      productPitch: "",
+      ownerTokenIdentifier: "other",
+    })
+    const product = { name: "Test", description: "", price: 1 }
+    return [
+      await ctx.db.insert("products", {
+        ...product,
+        businessId,
+        available: false,
+      }),
+      await ctx.db.insert("products", {
+        ...product,
+        businessId: other,
+        available: true,
+      }),
+    ]
+  })
+  const list = await t.query(api.products.listForCart, {
+    slug: "sample",
+    productIds: [productId, "invalid", hidden, foreign, productId],
+  })
+  expect(list.map((item) => item.id)).toEqual([productId])
+})

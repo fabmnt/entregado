@@ -8,7 +8,7 @@ import type { Doc } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { mutation, query } from "./_generated/server"
 import { isBusinessSuspended, requireManagedBusiness } from "./access"
-import { deleteStorageIfUnreferenced } from "./files"
+import { deleteStorageIfUnreferenced, requireOwnedImage } from "./files"
 import { storeProduct } from "./schema"
 
 const stockSchema = z
@@ -113,6 +113,7 @@ export const create = mutation({
   returns: storeProduct,
   handler: async (ctx, args) => {
     const business = await requireManagedBusiness(ctx, args.slug)
+    if (args.photoStorageId) await requireOwnedImage(ctx, args.photoStorageId)
     assertPrice(args.price)
     if (!stockSchema.safeParse(args.stock).success)
       throw new ConvexError("INVALID_STOCK")
@@ -156,6 +157,7 @@ export const update = mutation({
     if (!product || product.businessId !== business._id) {
       throw new ConvexError("NOT_FOUND")
     }
+    if (args.photoStorageId) await requireOwnedImage(ctx, args.photoStorageId)
     assertPrice(args.price)
     if (!stockSchema.safeParse(args.stock).success)
       throw new ConvexError("INVALID_STOCK")
@@ -237,5 +239,35 @@ export const listForStore = query({
         result.page.map((row) => toStoreProduct(ctx, row))
       ),
     }
+  },
+})
+
+// Resolve the whole cart in one snapshot. A failed read must never look like
+// a missing product, since the storefront removes missing items from cookies.
+export const listForCart = query({
+  args: { slug: v.string(), productIds: v.array(v.string()) },
+  returns: v.array(storeProduct),
+  handler: async (ctx, args) => {
+    if (args.productIds.length > 50) throw new ConvexError("INVALID_ITEMS")
+    const business = await ctx.db
+      .query("businesses")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .unique()
+    if (!business || isBusinessSuspended(business))
+      throw new ConvexError("NOT_FOUND")
+    const products = await Promise.all(
+      [...new Set(args.productIds)].map(async (value) => {
+        const id = ctx.db.normalizeId("products", value)
+        const product = id && (await ctx.db.get("products", id))
+        if (
+          !product ||
+          product.businessId !== business._id ||
+          !product.available
+        )
+          return null
+        return toStoreProduct(ctx, product)
+      })
+    )
+    return products.filter((product) => product !== null)
   },
 })

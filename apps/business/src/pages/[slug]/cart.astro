@@ -49,21 +49,27 @@ if (!store) {
 const webUrl = getWebAppUrl()
 const cart = readCart(Astro.cookies, slug)
 
-const cartProducts = await Promise.all(
-  cart.map((item) =>
-    getConvexClient()
-      .query(api.products.getAvailableForStore, {
+const cartProducts = cart.length
+  ? await getConvexClient()
+      .query(api.products.listForCart, {
         slug,
-        productId:
-          item.productId as import("@entregado/backend").Id<"products">,
+        productIds: cart.map((item) => item.productId),
       })
       .catch(() => null)
+  : []
+if (!cartProducts) {
+  return new Response(
+    "No pudimos actualizar los productos. Tu carrito sigue guardado. Intenta de nuevo.",
+    {
+      status: 503,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "Retry-After": "5",
+      },
+    }
   )
-)
-const lines = toCartLines(
-  cart,
-  cartProducts.filter((p): p is NonNullable<typeof p> => p !== null)
-)
+}
+const lines = toCartLines(cart, cartProducts)
 const operations = store.business.operations
 const storeOpen = isBusinessOpen(operations, Date.now())
 const canPickup = operations?.pickup !== false
@@ -145,7 +151,7 @@ if (Astro.request.method === "POST") {
     return Astro.redirect(`/${slug}/cart`, 303)
   }
 
-  if (intent === "checkout") {
+  if (intent === "checkout" && !droppedProducts) {
     formValues = {
       buyerName: String(form.get("buyerName") ?? ""),
       buyerPhone: String(form.get("buyerPhone") ?? ""),

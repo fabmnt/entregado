@@ -47,7 +47,10 @@ if (Astro.request.method === "POST") {
   }
 
   // Back to the product card so the page does not jump to the top.
-  return Astro.redirect(`/${business.slug}#product-${productId}`, 303)
+  return Astro.redirect(
+    `/${business.slug}${Astro.url.search}#product-${encodeURIComponent(productId)}`,
+    303
+  )
 }
 
 const cartCount = cartUnitCount(cart)
