@@ -1,0 +1,45 @@
+
+> entregado@0.0.1 lint [workspace]
+> turbo lint
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running lint in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@workspace/ui:lint: cache hit, replaying logs 18103d2ff42ffd8c
+@workspace/ui:lint: 
+@workspace/ui:lint: > @workspace/ui@0.0.0 lint [workspace]/packages/ui
+@workspace/ui:lint: > eslint
+@workspace/ui:lint: 
+@entregado/types:lint: cache hit, replaying logs 6d370f41ae7577cf
+@entregado/types:lint: 
+@entregado/types:lint: > @entregado/types@0.0.0 lint [workspace]/packages/types
+@entregado/types:lint: > eslint
+@entregado/types:lint: 
+@entregado/utils:lint: cache miss, executing e0977285c0d2ac7e
+@entregado/utils:lint: 
+@entregado/utils:lint: > @entregado/utils@0.0.0 lint [workspace]/packages/utils
+@entregado/utils:lint: > eslint
+@entregado/utils:lint: 
+@entregado/backend:lint: cache miss, executing aa53efcf40ffaeea
+@entregado/backend:lint: 
+@entregado/backend:lint: > @entregado/backend@0.0.0 lint [workspace]/packages/backend
+@entregado/backend:lint: > eslint
+@entregado/backend:lint: 
+business:lint: cache miss, executing 9e7f3cc20ce55b1d
+web:lint: cache miss, executing 8595a5adc03059c8
+business:lint: 
+business:lint: > business@0.0.1 lint [workspace]/apps/business
+business:lint: > eslint
+business:lint: 
+web:lint: 
+web:lint: > web@0.0.1 lint [workspace]/apps/web
+web:lint: > eslint
+web:lint: 
+
+ Tasks:    6 successful, 6 total
+Cached:    2 cached, 6 total
+  Time:    5.015s 
+

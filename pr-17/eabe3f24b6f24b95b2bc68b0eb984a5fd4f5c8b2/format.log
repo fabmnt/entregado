@@ -1,0 +1,57 @@
+
+> entregado@0.0.1 format:check [workspace]
+> turbo format:check
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running format:check in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@workspace/ui:format:check: cache hit, replaying logs 3f5229bba331ac61
+@workspace/ui:format:check: 
+@workspace/ui:format:check: > @workspace/ui@0.0.0 format:check [workspace]/packages/ui
+@workspace/ui:format:check: > prettier --check "**/*.{ts,tsx}"
+@workspace/ui:format:check: 
+@workspace/ui:format:check: Checking formatting...
+@workspace/ui:format:check: All matched files use Prettier code style!
+@entregado/types:format:check: cache hit, replaying logs 794ff1dbe3bc2806
+@entregado/types:format:check: 
+@entregado/types:format:check: > @entregado/types@0.0.0 format:check [workspace]/packages/types
+@entregado/types:format:check: > prettier --check "**/*.{ts,tsx}"
+@entregado/types:format:check: 
+@entregado/types:format:check: Checking formatting...
+@entregado/types:format:check: All matched files use Prettier code style!
+@entregado/utils:format:check: cache hit, replaying logs c4c035e61fdf19d2
+@entregado/utils:format:check: 
+@entregado/utils:format:check: > @entregado/utils@0.0.0 format:check [workspace]/packages/utils
+@entregado/utils:format:check: > prettier --check "**/*.{ts,tsx}"
+@entregado/utils:format:check: 
+@entregado/utils:format:check: Checking formatting...
+@entregado/utils:format:check: All matched files use Prettier code style!
+@entregado/backend:format:check: cache miss, executing ff8172293e2ff9cb
+@entregado/backend:format:check: 
+@entregado/backend:format:check: > @entregado/backend@0.0.0 format:check [workspace]/packages/backend
+@entregado/backend:format:check: > prettier --check "**/*.{ts,tsx}"
+@entregado/backend:format:check: 
+@entregado/backend:format:check: Checking formatting...
+@entregado/backend:format:check: All matched files use Prettier code style!
+web:format:check: cache miss, executing 650ee0e424cb6f30
+business:format:check: cache miss, executing 6dd02a716fe3d79a
+web:format:check: 
+web:format:check: > web@0.0.1 format:check [workspace]/apps/web
+web:format:check: > prettier --check "**/*.{ts,tsx,astro}"
+web:format:check: 
+business:format:check: 
+business:format:check: > business@0.0.1 format:check [workspace]/apps/business
+business:format:check: > prettier --check "**/*.{ts,tsx,astro}"
+business:format:check: 
+web:format:check: Checking formatting...
+business:format:check: Checking formatting...
+web:format:check: All matched files use Prettier code style!
+business:format:check: All matched files use Prettier code style!
+
+ Tasks:    6 successful, 6 total
+Cached:    3 cached, 6 total
+  Time:    6.567s 
+

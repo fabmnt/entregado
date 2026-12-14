@@ -1,0 +1,43 @@
+
+> entregado@0.0.1 test [workspace]
+> turbo test
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running test in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@entregado/utils:test: cache miss, executing 3f866d6ed616f5f3
+@entregado/utils:test: 
+@entregado/utils:test: > @entregado/utils@0.0.0 test [workspace]/packages/utils
+@entregado/utils:test: > vitest run --passWithNoTests
+@entregado/utils:test: 
+@entregado/utils:test: 
+@entregado/utils:test:  RUN  v4.1.12 [workspace]/packages/utils
+@entregado/utils:test: 
+@entregado/utils:test: No test files found, exiting with code 0
+@entregado/utils:test: 
+@entregado/utils:test: include: **/*.{test,spec}.?(c|m)[jt]s?(x)
+@entregado/utils:test: exclude:  **/node_modules/**, **/.git/**
+@entregado/utils:test: 
+@entregado/backend:test: cache miss, executing 0882466dcbdb5529
+@entregado/backend:test: 
+@entregado/backend:test: > @entregado/backend@0.0.0 test [workspace]/packages/backend
+@entregado/backend:test: > vitest run
+@entregado/backend:test: 
+@entregado/backend:test: 
+@entregado/backend:test:  RUN  v4.1.12 [workspace]/packages/backend
+@entregado/backend:test: 
+@entregado/backend:test:  ✓ convex/operations.test.ts (11 tests) 317ms
+@entregado/backend:test: 
+@entregado/backend:test:  Test Files  1 passed (1)
+@entregado/backend:test:       Tests  11 passed (11)
+@entregado/backend:test:    Start at  18:47:36
+@entregado/backend:test:    Duration  937ms (transform 263ms, setup 0ms, import 329ms, tests 317ms, environment 77ms)
+@entregado/backend:test: 
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    2.534s 
+

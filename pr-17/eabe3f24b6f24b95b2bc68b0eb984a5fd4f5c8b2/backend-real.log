@@ -1,0 +1,5 @@
+OK 8 solicitudes simultáneas idénticas: 1 pedido, stock 0, total persistido C$ 35.50, tarifa C$ 25.50
+OK cancelar restituye stock 1 mediante segunda lectura
+OK 8 compras simultáneas de última unidad: 1 aceptada, 7 OUT_OF_STOCK, stock 0
+OK llamada pública sin credencial rechazada FORBIDDEN
+OK catálogo real: 106 productos en 5 páginas sin duplicados

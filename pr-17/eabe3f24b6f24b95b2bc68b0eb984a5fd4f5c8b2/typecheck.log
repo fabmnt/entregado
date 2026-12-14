@@ -1,0 +1,82 @@
+
+> entregado@0.0.1 typecheck [workspace]
+> turbo typecheck
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running typecheck in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@workspace/ui:typecheck: cache hit, replaying logs acbb8a8788d43b0d
+@workspace/ui:typecheck: 
+@workspace/ui:typecheck: > @workspace/ui@0.0.0 typecheck [workspace]/packages/ui
+@workspace/ui:typecheck: > tsc --noEmit
+@workspace/ui:typecheck: 
+@entregado/types:typecheck: cache hit, replaying logs e584c99c85939ceb
+@entregado/types:typecheck: 
+@entregado/types:typecheck: > @entregado/types@0.0.0 typecheck [workspace]/packages/types
+@entregado/types:typecheck: > tsc --noEmit
+@entregado/types:typecheck: 
+@entregado/utils:typecheck: cache hit, replaying logs e5d5baa5d6b65748
+@entregado/utils:typecheck: 
+@entregado/utils:typecheck: > @entregado/utils@0.0.0 typecheck [workspace]/packages/utils
+@entregado/utils:typecheck: > tsc --noEmit
+@entregado/utils:typecheck: 
+@entregado/backend:typecheck: cache miss, executing 6bf79462c932bb16
+@entregado/backend:typecheck: 
+@entregado/backend:typecheck: > @entregado/backend@0.0.0 typecheck [workspace]/packages/backend
+@entregado/backend:typecheck: > tsc --noEmit && tsc --noEmit -p convex
+@entregado/backend:typecheck: 
+business:typecheck: cache miss, executing 4f17d9a5dcb912a1
+web:typecheck: cache miss, executing b6a8dde30f166102
+web:typecheck: 
+web:typecheck: > web@0.0.1 typecheck [workspace]/apps/web
+web:typecheck: > tsc --noEmit && astro check
+web:typecheck: 
+business:typecheck: 
+business:typecheck: > business@0.0.1 typecheck [workspace]/apps/business
+business:typecheck: > tsc --noEmit && astro check
+business:typecheck: 
+web:typecheck: (node:76531) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+web:typecheck: (Use `node --trace-deprecation ...` to show where the warning was created)
+web:typecheck: 18:48:04 [types] Generated 79ms
+web:typecheck: 18:48:04 [check] Getting diagnostics for Astro files in [workspace]/apps/web...
+business:typecheck: (node:76544) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+business:typecheck: (Use `node --trace-deprecation ...` to show where the warning was created)
+business:typecheck: 18:48:04 [types] Generated 90ms
+business:typecheck: 18:48:04 [check] Getting diagnostics for Astro files in [workspace]/apps/business...
+web:typecheck: Result (15 files): 
+web:typecheck: - 0 errors
+web:typecheck: - 0 warnings
+web:typecheck: - 0 hints
+web:typecheck: 
+business:typecheck: src/pages/login.astro:16:26 - warning ts(6133): 'redirectWithCookies' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 16 import { postConvexAuth, redirectWithCookies } from "../lib/auth-server"
+business:typecheck:                             ~~~~~~~~~~~~~~~~~~~
+business:typecheck: 
+business:typecheck: src/pages/logout.astro:8:7 - warning ts(6133): 'response' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 8 const response = await postConvexAuth(Astro.request, "/api/auth/sign-out", {})
+business:typecheck:         ~~~~~~~~
+business:typecheck: src/pages/logout.astro:2:26 - warning ts(6133): 'redirectWithCookies' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 2 import { postConvexAuth, redirectWithCookies } from "../lib/auth-server"
+business:typecheck:                            ~~~~~~~~~~~~~~~~~~~
+business:typecheck: 
+business:typecheck: src/pages/register.astro:17:26 - warning ts(6133): 'redirectWithCookies' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 17 import { postConvexAuth, redirectWithCookies } from "../lib/auth-server"
+business:typecheck:                             ~~~~~~~~~~~~~~~~~~~
+business:typecheck: 
+business:typecheck: Result (49 files): 
+business:typecheck: - 0 errors
+business:typecheck: - 0 warnings
+business:typecheck: - 4 hints
+business:typecheck: 
+
+ Tasks:    6 successful, 6 total
+Cached:    3 cached, 6 total
+  Time:    22.602s 
+

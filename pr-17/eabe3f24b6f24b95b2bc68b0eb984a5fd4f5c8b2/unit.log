@@ -1,0 +1,20 @@
+
+ RUN  v4.1.12 [workspace]/packages/backend
+
+ ✓ convex/operations.test.ts > reintento idéntico guarda un pedido y reserva una sola unidad 124ms
+ ✓ convex/operations.test.ts > agotado rechaza y cancelar restituye una sola vez 13ms
+ ✓ convex/operations.test.ts > sin credencial del servidor no hay bypass público 3ms
+ ✓ convex/operations.test.ts > aislamiento de catálogo, inventario y configuración entre negocios 5ms
+ ✓ convex/operations.test.ts > tarifa persistida, cierre manual, modalidades y pagos se validan en servidor 12ms
+ ✓ convex/operations.test.ts > límites por teléfono y por origen confiable 66ms
+ ✓ convex/operations.test.ts > catálogo permite recorrer más de 100 productos 24ms
+ ✓ convex/operations.test.ts > horarios Nicaragua: apertura inclusiva, cierre exclusivo y día cerrado 1ms
+ ✓ convex/operations.test.ts > configuración e inventario rechazan modificaciones de otro propietario 3ms
+ ✓ convex/operations.test.ts > configuración rechaza horarios inválidos, tarifas negativas y pagos vacíos 6ms
+ ✓ convex/operations.test.ts > editores antiguos conservan stock; desactivar inventario exige intención explícita 3ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  18:48:38
+   Duration  858ms (transform 224ms, setup 0ms, import 325ms, tests 262ms, environment 76ms)
+

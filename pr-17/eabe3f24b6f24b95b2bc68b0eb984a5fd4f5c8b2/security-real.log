@@ -1,0 +1,4 @@
+OK dos propietarios reales: configuración y stock ajenos rechazados FORBIDDEN; stock permanece 99; producto ajeno no visible ni comprable
+OK límite concurrente por teléfono: 12 intentos, 5 pedidos y 7 RATE_LIMITED
+OK límite concurrente por origen: 25 teléfonos, 20 pedidos y 5 RATE_LIMITED
+OK dos cancelaciones simultáneas: una aceptada, una rechazada, stock final 75 (restitución única)
