@@ -1,0 +1,46 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+
+> entregado@0.0.1 lint <ruta-local-normalizada>
+> turbo lint
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running lint in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@entregado/types:lint: cache hit, replaying logs 011dce6aea4f8c3f
+@entregado/types:lint: 
+@entregado/types:lint: > @entregado/types@0.0.0 lint <ruta-local-normalizada>
+@entregado/types:lint: > eslint
+@entregado/types:lint: 
+@entregado/utils:lint: cache hit, replaying logs d3e7a71e9a73aa3e
+@entregado/utils:lint: 
+@entregado/utils:lint: > @entregado/utils@0.0.0 lint <ruta-local-normalizada>
+@entregado/utils:lint: > eslint
+@entregado/utils:lint: 
+@workspace/ui:lint: cache hit, replaying logs 6f977b955204ff75
+@workspace/ui:lint: 
+@workspace/ui:lint: > @workspace/ui@0.0.0 lint <ruta-local-normalizada>
+@workspace/ui:lint: > eslint
+@workspace/ui:lint: 
+@entregado/backend:lint: cache miss, executing 7104f3503b249cd2
+@entregado/backend:lint: 
+@entregado/backend:lint: > @entregado/backend@0.0.0 lint <ruta-local-normalizada>
+@entregado/backend:lint: > eslint
+@entregado/backend:lint: 
+business:lint: cache miss, executing aee5e3bb368a4821
+web:lint: cache miss, executing 2a0a485edd6cee0d
+business:lint: 
+business:lint: > business@0.0.1 lint <ruta-local-normalizada>
+business:lint: > eslint
+business:lint: 
+web:lint: 
+web:lint: > web@0.0.1 lint <ruta-local-normalizada>
+web:lint: > eslint
+web:lint: 
+
+ Tasks:    6 successful, 6 total
+Cached:    3 cached, 6 total
+  Time:    5.607s 
+

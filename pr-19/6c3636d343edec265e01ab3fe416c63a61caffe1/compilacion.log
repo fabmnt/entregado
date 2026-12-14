@@ -1,0 +1,75 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+
+> entregado@0.0.1 build <ruta-local-normalizada>
+> turbo build
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running build in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+web:build: cache miss, executing 73ccdb68626383b0
+business:build: cache miss, executing 7fb02dff8c25edd4
+web:build: 
+web:build: > web@0.0.1 build <ruta-local-normalizada>
+web:build: > astro build
+web:build: 
+business:build: 
+business:build: > business@0.0.1 build <ruta-local-normalizada>
+business:build: > astro build
+business:build: 
+web:build: (node:95739) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+web:build: (Use `node --trace-deprecation ...` to show where the warning was created)
+business:build: (node:95767) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+business:build: (Use `node --trace-deprecation ...` to show where the warning was created)
+web:build: 18:55:38 [types] Generated 67ms
+web:build: 18:55:38 [build] output: "server"
+web:build: 18:55:38 [build] mode: "server"
+web:build: 18:55:38 [build] directory: <ruta-local-normalizada>
+web:build: 18:55:38 [build] adapter: @astrojs/vercel
+web:build: 18:55:38 [build] Collecting build info...
+web:build: 18:55:38 [build] ✓ Completed in 132ms.
+web:build: 18:55:38 [build] Building server entrypoints...
+business:build: 18:55:38 [types] Generated 90ms
+business:build: 18:55:38 [build] output: "server"
+business:build: 18:55:38 [build] mode: "server"
+business:build: 18:55:38 [build] directory: <ruta-local-normalizada>
+business:build: 18:55:38 [build] adapter: @astrojs/vercel
+business:build: 18:55:38 [build] Collecting build info...
+business:build: 18:55:38 [build] ✓ Completed in 150ms.
+business:build: 18:55:38 [build] Building server entrypoints...
+web:build: 18:55:38 [vite] ✓ built in 245ms
+business:build: 18:55:38 [vite] ✓ built in 237ms
+web:build: 18:55:39 [vite] ✓ built in 545ms
+web:build: 18:55:39 [vite] ✓ built in 128ms
+web:build: 18:55:39 [build] Rearranging server assets...
+web:build: 18:55:39 [build] ✓ Completed in 1.01s.
+web:build: 18:55:39 [WARN] [@astrojs/vercel] 
+web:build: 	The local Node.js version (26) is not supported by Vercel Serverless Functions.
+web:build: 	Your project will use Node.js 24 as the runtime instead.
+web:build: 	Consider switching your local version to 24.
+web:build: 
+web:build: 18:55:39 [@astrojs/vercel] Bundling function ../../../../dist/server/entry.mjs
+business:build: 18:55:39 [vite] ✓ built in 663ms
+business:build: 18:55:39 [vite] ✓ built in 129ms
+business:build: 18:55:39 [build] Rearranging server assets...
+business:build: 18:55:39 [build] ✓ Completed in 1.14s.
+business:build: 18:55:39 [WARN] [@astrojs/vercel] 
+business:build: 	The local Node.js version (26) is not supported by Vercel Serverless Functions.
+business:build: 	Your project will use Node.js 24 as the runtime instead.
+business:build: 	Consider switching your local version to 24.
+business:build: 
+business:build: 18:55:39 [@astrojs/vercel] Bundling function ../../../../dist/server/entry.mjs
+web:build: 18:55:41 [@astrojs/vercel] Copying static files to .vercel/output/static
+web:build: 18:55:41 [build] Server built in 3.61s
+web:build: 18:55:41 [build] Complete!
+business:build: 18:55:45 [build] Waiting for integration "@astrojs/vercel", hook "astro:build:done"...
+business:build: 18:55:47 [@astrojs/vercel] Copying static files to .vercel/output/static
+business:build: 18:55:47 [build] Server built in 8.87s
+business:build: 18:55:47 [build] Complete!
+
+ Tasks:    2 successful, 2 total
+Cached:    0 cached, 2 total
+  Time:    10.388s 
+

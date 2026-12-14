@@ -1,0 +1,58 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+
+> entregado@0.0.1 format:check <ruta-local-normalizada>
+> turbo format:check
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running format:check in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@workspace/ui:format:check: cache hit, replaying logs 2d2c4ffaa56c3498
+@workspace/ui:format:check: 
+@workspace/ui:format:check: > @workspace/ui@0.0.0 format:check <ruta-local-normalizada>
+@workspace/ui:format:check: > prettier --check "**/*.{ts,tsx}"
+@workspace/ui:format:check: 
+@workspace/ui:format:check: Checking formatting...
+@workspace/ui:format:check: All matched files use Prettier code style!
+@entregado/backend:format:check: cache miss, executing bb0ac5cd0fad2385
+@entregado/types:format:check: cache hit, replaying logs 284fdba7bcdf6cca
+@entregado/types:format:check: 
+@entregado/types:format:check: > @entregado/types@0.0.0 format:check <ruta-local-normalizada>
+@entregado/types:format:check: > prettier --check "**/*.{ts,tsx}"
+@entregado/types:format:check: 
+@entregado/types:format:check: Checking formatting...
+@entregado/types:format:check: All matched files use Prettier code style!
+@entregado/utils:format:check: cache hit, replaying logs 8e966f10f8b318a9
+@entregado/utils:format:check: 
+@entregado/utils:format:check: > @entregado/utils@0.0.0 format:check <ruta-local-normalizada>
+@entregado/utils:format:check: > prettier --check "**/*.{ts,tsx}"
+@entregado/utils:format:check: 
+@entregado/utils:format:check: Checking formatting...
+@entregado/utils:format:check: All matched files use Prettier code style!
+@entregado/backend:format:check: 
+@entregado/backend:format:check: > @entregado/backend@0.0.0 format:check <ruta-local-normalizada>
+@entregado/backend:format:check: > prettier --check "**/*.{ts,tsx}"
+@entregado/backend:format:check: 
+@entregado/backend:format:check: Checking formatting...
+@entregado/backend:format:check: All matched files use Prettier code style!
+business:format:check: cache miss, executing 7e9d7361186dfb3a
+web:format:check: cache miss, executing 320c611795d92f3b
+business:format:check: 
+business:format:check: > business@0.0.1 format:check <ruta-local-normalizada>
+business:format:check: > prettier --check "**/*.{ts,tsx,astro}"
+business:format:check: 
+web:format:check: 
+web:format:check: > web@0.0.1 format:check <ruta-local-normalizada>
+web:format:check: > prettier --check "**/*.{ts,tsx,astro}"
+web:format:check: 
+business:format:check: Checking formatting...
+web:format:check: Checking formatting...
+web:format:check: All matched files use Prettier code style!
+business:format:check: All matched files use Prettier code style!
+
+ Tasks:    6 successful, 6 total
+Cached:    3 cached, 6 total
+  Time:    4.698s 
+

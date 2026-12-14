@@ -1,0 +1,19 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+
+Running 4 tests using 1 worker
+
+(node:90616) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+Convex local, solicitudes simultáneas: [{"httpStatus":200,"status":"success"},{"httpStatus":200,"status":"error"}]
+Lectura posterior: una asignación persistida; datos personales visibles solo al ganador
+  ✓  1 e2e/business/acceptance-race.spec.ts:16:5 › dos repartidores compiten por el mismo pedido en Convex local (14.7s)
+GET seguimiento comprador 200 {"status":"completed","paymentStatus":"paid","terminal":true}
+OK: pending > preparing > ready > accepted > completed; datos ocultos antes de aceptar; cobro 100; actualización 5s; tracking 12s; desconexión y recuperación; resumen Nicaragua
+Consola, JavaScript y red: sin errores inesperados ni respuestas HTTP 5xx
+  ✓  2 e2e/business/lifecycle.spec.ts:37:5 › ciclo completo, privacidad, actualización automática, desconexión y resumen (48.2s)
+OK: retiro exige transferencia confirmada; cancelación conserva motivo; repartidor desactivado pierde acceso y devuelve pedido listo; resumen ventas 200/cobrado 100/pendiente 100/cancelados 1
+Consola, JavaScript y red: sin errores inesperados ni respuestas HTTP 5xx
+  ✓  3 e2e/business/lifecycle.spec.ts:190:5 › retiro con transferencia, cancelación con motivo y desactivación del repartidor (45.2s)
+  ✓  4 e2e/business/rider.spec.ts:12:7 › rider delivery › owner's rider accepts a delivery order and marks it delivered (14.4s)
+
+  4 passed (2.1m)

@@ -1,0 +1,21 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+
+ RUN  v5.1.2 <ruta-local-normalizada>
+
+(node:94314) ExperimentalWarning: localStorage is not available because --localstorage-file was not provided.
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ✓ convex/orders.test.ts > delivery lifecycle, privacy, atomic collection and daily summary 766ms
+ ✓ convex/orders.test.ts > pickup transitions and transfer payment confirmation 42ms
+ ✓ convex/orders.test.ts > owner permissions, cancellation reason, terminal states and tenant isolation 35ms
+ ✓ convex/orders.test.ts > competing riders and one active assignment per rider 52ms
+ ✓ convex/orders.test.ts > deactivation releases accepted legacy orders as ready and revokes personal data 44ms
+ ✓ convex/orders.test.ts > history pagination, exact date boundaries and idempotent legacy backfill 74ms
+ ✓ convex/orders.test.ts > legacy accepted records remain deliverable and backfill is idempotent 22ms
+ ✓ convex/orders.test.ts > same rider cannot concurrently take two orders, and payment corrections preserve totals 67ms
+ ✓ convex/orders.test.ts > rider business reassignment cannot expose another tenant and suspension revokes access 27ms
+
+ Test Files  1 passed (1)
+      Tests  9 passed (9)
+   Start at  18:55:12
+   Duration  1.60s (tests 80%, transform 9%, environment 6%, import 5%)
+

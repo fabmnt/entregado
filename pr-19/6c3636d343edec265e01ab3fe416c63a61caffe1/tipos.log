@@ -1,0 +1,83 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+
+> entregado@0.0.1 typecheck <ruta-local-normalizada>
+> turbo typecheck
+
+• turbo 2.10.5
+
+   • Packages in scope: @entregado/backend, @entregado/types, @entregado/utils, @workspace/ui, business, web
+   • Running typecheck in 6 packages
+   • Remote caching disabled, using shared worktree cache
+
+@entregado/types:typecheck: cache hit, replaying logs 410ace1cd8b27bb9
+@entregado/types:typecheck: 
+@entregado/types:typecheck: > @entregado/types@0.0.0 typecheck <ruta-local-normalizada>
+@entregado/types:typecheck: > tsc --noEmit
+@entregado/types:typecheck: 
+@entregado/backend:typecheck: cache miss, executing 29657e6044f1205e
+@workspace/ui:typecheck: cache hit, replaying logs ca0d9bde8e147102
+@workspace/ui:typecheck: 
+@workspace/ui:typecheck: > @workspace/ui@0.0.0 typecheck <ruta-local-normalizada>
+@workspace/ui:typecheck: > tsc --noEmit
+@workspace/ui:typecheck: 
+@entregado/utils:typecheck: cache hit, replaying logs 6631427a5325dab0
+@entregado/utils:typecheck: 
+@entregado/utils:typecheck: > @entregado/utils@0.0.0 typecheck <ruta-local-normalizada>
+@entregado/utils:typecheck: > tsc --noEmit
+@entregado/utils:typecheck: 
+@entregado/backend:typecheck: 
+@entregado/backend:typecheck: > @entregado/backend@0.0.0 typecheck <ruta-local-normalizada>
+@entregado/backend:typecheck: > tsc --noEmit && tsc --noEmit -p convex
+@entregado/backend:typecheck: 
+web:typecheck: cache miss, executing 4f7f7b00e97d9ee7
+business:typecheck: cache miss, executing b3b6d5a499614b8f
+web:typecheck: 
+web:typecheck: > web@0.0.1 typecheck <ruta-local-normalizada>
+web:typecheck: > tsc --noEmit && astro check
+web:typecheck: 
+business:typecheck: 
+business:typecheck: > business@0.0.1 typecheck <ruta-local-normalizada>
+business:typecheck: > tsc --noEmit && astro check
+business:typecheck: 
+web:typecheck: (node:94527) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+web:typecheck: (Use `node --trace-deprecation ...` to show where the warning was created)
+web:typecheck: 18:55:26 [types] Generated 99ms
+web:typecheck: 18:55:26 [check] Getting diagnostics for Astro files in <ruta-local-normalizada>
+business:typecheck: (node:94540) [DEP0205] DeprecationWarning: `module.register()` is deprecated. Use `module.registerHooks()` instead.
+business:typecheck: (Use `node --trace-deprecation ...` to show where the warning was created)
+business:typecheck: 18:55:26 [types] Generated 95ms
+business:typecheck: 18:55:26 [check] Getting diagnostics for Astro files in <ruta-local-normalizada>
+web:typecheck: Result (15 files): 
+web:typecheck: - 0 errors
+web:typecheck: - 0 warnings
+web:typecheck: - 0 hints
+web:typecheck: 
+business:typecheck: src/pages/login.astro:16:26 - warning ts(6133): 'redirectWithCookies' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 16 import { postConvexAuth, redirectWithCookies } from "../lib/auth-server"
+business:typecheck:                             ~~~~~~~~~~~~~~~~~~~
+business:typecheck: 
+business:typecheck: src/pages/logout.astro:8:7 - warning ts(6133): 'response' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 8 const response = await postConvexAuth(Astro.request, "/api/auth/sign-out", {})
+business:typecheck:         ~~~~~~~~
+business:typecheck: src/pages/logout.astro:2:26 - warning ts(6133): 'redirectWithCookies' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 2 import { postConvexAuth, redirectWithCookies } from "../lib/auth-server"
+business:typecheck:                            ~~~~~~~~~~~~~~~~~~~
+business:typecheck: 
+business:typecheck: src/pages/register.astro:17:26 - warning ts(6133): 'redirectWithCookies' is declared but its value is never read.
+business:typecheck: 
+business:typecheck: 17 import { postConvexAuth, redirectWithCookies } from "../lib/auth-server"
+business:typecheck:                             ~~~~~~~~~~~~~~~~~~~
+business:typecheck: 
+business:typecheck: Result (50 files): 
+business:typecheck: - 0 errors
+business:typecheck: - 0 warnings
+business:typecheck: - 4 hints
+business:typecheck: 
+
+ Tasks:    6 successful, 6 total
+Cached:    3 cached, 6 total
+  Time:    21.142s 
+

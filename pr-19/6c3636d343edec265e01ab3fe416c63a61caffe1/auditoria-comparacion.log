@@ -1,0 +1,6 @@
+Registro real. Rutas locales normalizadas; sin cambios en resultados.
+pnpm audit --prod --json: base vs candidato
+Base: {"info": 0, "low": 6, "moderate": 31, "high": 54, "critical": 2}
+Candidato: {"info": 0, "low": 7, "moderate": 33, "high": 57, "critical": 3}
+Identificadores nuevos: []
+Identificadores eliminados: []
