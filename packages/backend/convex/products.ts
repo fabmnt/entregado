@@ -7,7 +7,7 @@ import type { Doc } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { mutation, query } from "./_generated/server"
 import { isBusinessSuspended, requireManagedBusiness } from "./access"
-import { deleteStorageIfUnreferenced } from "./files"
+import { deleteStorageIfUnreferenced, requireOwnedImage } from "./files"
 import { storeProduct } from "./schema"
 
 function assertPrice(price: number) {
@@ -103,6 +103,7 @@ export const create = mutation({
   returns: storeProduct,
   handler: async (ctx, args) => {
     const business = await requireManagedBusiness(ctx, args.slug)
+    if (args.photoStorageId) await requireOwnedImage(ctx, args.photoStorageId)
     assertPrice(args.price)
 
     const id = await ctx.db.insert("products", {
@@ -141,6 +142,7 @@ export const update = mutation({
     if (!product || product.businessId !== business._id) {
       throw new ConvexError("NOT_FOUND")
     }
+    if (args.photoStorageId) await requireOwnedImage(ctx, args.photoStorageId)
     assertPrice(args.price)
 
     let nextPhoto = product.photoStorageId

@@ -132,6 +132,10 @@ export const riderView = v.object({
 })
 
 export default defineSchema({
+  fileOwners: defineTable({
+    storageId: v.id("_storage"),
+    tokenIdentifier: v.string(),
+  }).index("by_storageId", ["storageId"]),
   users: defineTable({
     authUserId: v.string(),
     kind: userKind,
