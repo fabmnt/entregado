@@ -2,9 +2,14 @@ import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server"
+import { z } from "zod"
 import { ConvexError, v } from "convex/values"
 import type { Doc, Id } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
+import { RateLimiter, MINUTE } from "@convex-dev/rate-limiter"
+import { components } from "./_generated/api"
+import { env } from "./_generated/server"
+import { DEFAULT_OPERATIONS, isOpen } from "./operations"
 import { mutation, query } from "./_generated/server"
 import {
   isBusinessSuspended,
@@ -21,6 +26,16 @@ import {
   paymentMethod,
   publicOrderView,
 } from "./schema"
+
+const requestSchema = z.object({
+  source: z.string().min(1).max(128),
+  idempotencyKey: z.string().regex(/^[a-zA-Z0-9-]{16,80}$/),
+})
+
+const limits = new RateLimiter(components.rateLimiter, {
+  phone: { kind: "fixed window", rate: 5, period: 10 * MINUTE },
+  origin: { kind: "fixed window", rate: 20, period: 10 * MINUTE },
+})
 
 const ORDER_LIST_LIMIT = 100
 const RECENT_ORDER_LIMIT = 10
@@ -39,6 +54,7 @@ type OrderItemDraft = {
   productName: string
   unitPrice: number
   quantity: number
+  inventoryReserved: boolean
 }
 
 async function listOrderItems(
@@ -64,6 +80,7 @@ async function toOrderView(ctx: QueryCtx | MutationCtx, doc: Doc<"orders">) {
     })),
     itemCount: items.reduce((total, item) => total + item.quantity, 0),
     totalPrice: doc.totalPrice,
+    deliveryFee: doc.deliveryFee ?? 0,
     buyerName: doc.buyerName,
     buyerPhone: doc.buyerPhone,
     buyerLocation: doc.buyerLocation ?? null,
@@ -163,7 +180,14 @@ async function resolveOrderItems(
       throw new ConvexError("DELIVERY_NOT_AVAILABLE")
     }
 
+    if (product.stock !== undefined) {
+      if (product.stock < quantity) throw new ConvexError("OUT_OF_STOCK")
+      await ctx.db.patch("products", product._id, {
+        stock: product.stock - quantity,
+      })
+    }
     items.push({
+      inventoryReserved: product.stock !== undefined,
       productId: product._id,
       productName: product.name,
       unitPrice: product.price,
@@ -277,6 +301,9 @@ export const listForRider = query({
 export const create = mutation({
   args: {
     slug: v.string(),
+    serverSecret: v.optional(v.string()),
+    source: v.optional(v.string()),
+    idempotencyKey: v.optional(v.string()),
     items: v.array(orderItemInput),
     buyerName: v.string(),
     buyerPhone: v.string(),
@@ -291,6 +318,44 @@ export const create = mutation({
       throw new ConvexError("NOT_FOUND")
     }
 
+    if (
+      !env.ORDER_SERVER_SECRET ||
+      args.serverSecret !== env.ORDER_SERVER_SECRET
+    )
+      throw new ConvexError("FORBIDDEN")
+    const request = requestSchema.safeParse(args)
+    if (!request.success) throw new ConvexError("INVALID_REQUEST")
+    const { source, idempotencyKey } = request.data
+    const fingerprint = JSON.stringify([
+      args.items,
+      args.buyerName.trim(),
+      parseNicaraguaE164(args.buyerPhone),
+      args.fulfillment,
+      args.paymentMethod,
+      optionalLocation(args.buyerLocation) ?? null,
+    ])
+    const previous = await ctx.db
+      .query("orders")
+      .withIndex("by_businessId_and_idempotencyKey", (q) =>
+        q.eq("businessId", business._id).eq("idempotencyKey", idempotencyKey)
+      )
+      .unique()
+    if (previous) {
+      if (previous.requestFingerprint !== fingerprint)
+        throw new ConvexError("IDEMPOTENCY_CONFLICT")
+      return await toOrderView(ctx, previous)
+    }
+    const operations = business.operations ?? DEFAULT_OPERATIONS
+    if (!isOpen(business.operations, Date.now()))
+      throw new ConvexError("STORE_CLOSED")
+    if (!operations[args.fulfillment])
+      throw new ConvexError("FULFILLMENT_DISABLED")
+    if (
+      !(operations.paymentMethods as readonly string[]).includes(
+        args.paymentMethod
+      )
+    )
+      throw new ConvexError("PAYMENT_DISABLED")
     const buyerName = args.buyerName.trim()
     if (buyerName.length === 0 || buyerName.length > BUYER_NAME_MAX) {
       throw new ConvexError("INVALID_BUYER_NAME")
@@ -306,16 +371,27 @@ export const create = mutation({
       }
     }
 
+    const phoneQuota = await limits.limit(ctx, "phone", {
+      key: `${business._id}:${buyerPhone}`,
+    })
+    const sourceQuota = await limits.limit(ctx, "origin", { key: source })
+    if (!phoneQuota.ok || !sourceQuota.ok) throw new ConvexError("RATE_LIMITED")
     const items = await resolveOrderItems(
       ctx,
       business._id,
       args.items,
       wantsDelivery
     )
-    const totalPrice = items.reduce(
-      (total, item) => total + item.unitPrice * item.quantity,
-      0
-    )
+    const deliveryFee = wantsDelivery ? operations.deliveryFee : 0
+    const totalPrice =
+      Math.round(
+        (deliveryFee +
+          items.reduce(
+            (total, item) => total + item.unitPrice * item.quantity,
+            0
+          )) *
+          100
+      ) / 100
 
     const id = await ctx.db.insert("orders", {
       businessId: business._id,
@@ -326,6 +402,9 @@ export const create = mutation({
       status: "pending",
       open: true,
       totalPrice,
+      deliveryFee,
+      idempotencyKey: idempotencyKey,
+      requestFingerprint: fingerprint,
       paymentMethod: args.paymentMethod,
       paymentStatus: "pending",
     })
@@ -465,6 +544,19 @@ export const cancelAsOwner = mutation({
     const reason = args.reason.trim()
     if (!reason || reason.length > 500) throw new ConvexError("INVALID_REASON")
 
+    for (const item of await listOrderItems(ctx, order._id)) {
+      if (!item.inventoryReserved) continue
+      const product = await ctx.db.get("products", item.productId)
+      if (
+        product &&
+        product.businessId === business._id &&
+        product.stock !== undefined
+      ) {
+        await ctx.db.patch("products", product._id, {
+          stock: product.stock + item.quantity,
+        })
+      }
+    }
     await patchOrder(ctx, order._id, {
       cancellationReason: reason,
       status: "cancelled",

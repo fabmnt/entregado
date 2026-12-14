@@ -15,6 +15,7 @@ import type * as files from "../files.js";
 import type * as http from "../http.js";
 import type * as identity from "../identity.js";
 import type * as orderMetrics from "../orderMetrics.js";
+import type * as operations from "../operations.js";
 import type * as orders from "../orders.js";
 import type * as phone from "../phone.js";
 import type * as products from "../products.js";
@@ -34,6 +35,7 @@ declare const fullApi: ApiFromModules<{
   http: typeof http;
   identity: typeof identity;
   orderMetrics: typeof orderMetrics;
+  operations: typeof operations;
   orders: typeof orders;
   phone: typeof phone;
   products: typeof products;
@@ -69,4 +71,5 @@ export declare const internal: FilterApi<
 export declare const components: {
   betterAuth: import("@convex-dev/better-auth/_generated/component.js").ComponentApi<"betterAuth">;
   orderMetrics: import("@convex-dev/aggregate/_generated/component.js").ComponentApi<"orderMetrics">;
+  rateLimiter: import("@convex-dev/rate-limiter/_generated/component.js").ComponentApi<"rateLimiter">;
 };

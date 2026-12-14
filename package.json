@@ -12,7 +12,10 @@
     "format": "turbo format",
     "format:check": "turbo format:check",
     "typecheck": "turbo typecheck",
-    "test": "turbo test"
+    "test": "turbo test",
+    "ops:check": "node scripts/operations/check.mjs",
+    "test:ops": "node --test scripts/operations/*.test.mjs && python3 -B -m unittest discover -s scripts/operations -p \"test_*.py\"",
+    "e2e": "bash scripts/operations/e2e.sh"
   },
   "devDependencies": {
     "@playwright/test": "^1.58.2",
@@ -21,7 +24,8 @@
     "prettier-plugin-tailwindcss": "^0.8.0",
     "turbo": "^2.9.18",
     "typescript": "~6",
-    "vercel": "^59.11.7"
+    "vercel": "^59.11.7",
+    "zod": "^4.4.3"
   },
   "packageManager": "pnpm@10.33.4",
   "engines": {

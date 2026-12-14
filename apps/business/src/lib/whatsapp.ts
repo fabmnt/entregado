@@ -32,6 +32,10 @@ function buyerNoticeMessage(order: OrderView): string {
       ? `Hola ${order.buyerName}, recibimos tu pedido de ${details}. Te avisamos cuando esté listo para retirar.`
       : `Hola ${order.buyerName}, recibimos tu pedido de ${details}. Te avisamos cuando salga a entrega.`
   }
+  if (order.status === "preparing")
+    return `Hola ${order.buyerName}, estamos preparando tu pedido de ${details}.`
+  if (order.status === "ready" && order.fulfillment === "delivery")
+    return `Hola ${order.buyerName}, tu pedido de ${details} está listo y espera repartidor.`
   return order.fulfillment === "pickup"
     ? `Hola ${order.buyerName}, tu pedido de ${details} está listo para retirar.`
     : `Hola ${order.buyerName}, tu pedido de ${details} va en camino.`

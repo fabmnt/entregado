@@ -57,6 +57,23 @@ import { buttonVariants } from "@workspace/ui/components/button"
         const hasNewOrder = Array.from(
           next.querySelectorAll('input[name="orderId"]')
         ).some((input) => !previousIds.has((input as HTMLInputElement).value))
+        const drafts = new Map<string, string>()
+        for (const input of current.querySelectorAll<HTMLInputElement>(
+          'input[name="reason"]'
+        )) {
+          const id = input.form?.querySelector<HTMLInputElement>(
+            'input[name="orderId"]'
+          )?.value
+          if (id && input.value) drafts.set(id, input.value)
+        }
+        for (const input of next.querySelectorAll<HTMLInputElement>(
+          'input[name="reason"]'
+        )) {
+          const id = input.form?.querySelector<HTMLInputElement>(
+            'input[name="orderId"]'
+          )?.value
+          if (id && drafts.has(id)) input.value = drafts.get(id) ?? ""
+        }
         current.replaceWith(next)
         if (sound && audio && hasNewOrder) {
           const oscillator = audio.createOscillator()

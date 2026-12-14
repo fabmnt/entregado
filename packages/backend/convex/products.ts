@@ -2,13 +2,21 @@ import {
   paginationOptsValidator,
   paginationResultValidator,
 } from "convex/server"
+import { z } from "zod"
 import { ConvexError, v } from "convex/values"
 import type { Doc } from "./_generated/dataModel"
 import type { MutationCtx, QueryCtx } from "./_generated/server"
 import { mutation, query } from "./_generated/server"
 import { isBusinessSuspended, requireManagedBusiness } from "./access"
-import { deleteStorageIfUnreferenced } from "./files"
+import { deleteStorageIfUnreferenced, requireOwnedImage } from "./files"
 import { storeProduct } from "./schema"
+
+const stockSchema = z
+  .number()
+  .int()
+  .min(0)
+  .max(Number.MAX_SAFE_INTEGER)
+  .optional()
 
 function assertPrice(price: number) {
   if (!Number.isFinite(price) || price < 0) {
@@ -30,6 +38,7 @@ export async function toStoreProduct(
     description: doc.description,
     price: doc.price,
     available: doc.available,
+    stock: doc.stock,
     supportsDelivery: productSupportsDelivery(doc),
     photoUrl: doc.photoStorageId
       ? await ctx.storage.getUrl(doc.photoStorageId)
@@ -97,13 +106,17 @@ export const create = mutation({
     description: v.string(),
     price: v.number(),
     available: v.boolean(),
+    stock: v.optional(v.number()),
     supportsDelivery: v.boolean(),
     photoStorageId: v.optional(v.id("_storage")),
   },
   returns: storeProduct,
   handler: async (ctx, args) => {
     const business = await requireManagedBusiness(ctx, args.slug)
+    if (args.photoStorageId) await requireOwnedImage(ctx, args.photoStorageId)
     assertPrice(args.price)
+    if (!stockSchema.safeParse(args.stock).success)
+      throw new ConvexError("INVALID_STOCK")
 
     const id = await ctx.db.insert("products", {
       businessId: business._id,
@@ -111,6 +124,7 @@ export const create = mutation({
       description: args.description,
       price: args.price,
       available: args.available,
+      stock: args.stock,
       supportsDelivery: args.supportsDelivery,
       photoStorageId: args.photoStorageId,
     })
@@ -130,9 +144,12 @@ export const update = mutation({
     description: v.string(),
     price: v.number(),
     available: v.boolean(),
+    stock: v.optional(v.number()),
     supportsDelivery: v.boolean(),
     photoStorageId: v.optional(v.id("_storage")),
     clearPhoto: v.boolean(),
+    clearStock: v.optional(v.boolean()),
+    originalStock: v.optional(v.string()),
   },
   returns: storeProduct,
   handler: async (ctx, args) => {
@@ -141,8 +158,20 @@ export const update = mutation({
     if (!product || product.businessId !== business._id) {
       throw new ConvexError("NOT_FOUND")
     }
+    if (args.photoStorageId) await requireOwnedImage(ctx, args.photoStorageId)
     assertPrice(args.price)
+    if (!stockSchema.safeParse(args.stock).success)
+      throw new ConvexError("INVALID_STOCK")
 
+    const requestedStock = args.clearStock ? undefined : args.stock
+    const stockChanged = args.originalStock !== String(requestedStock ?? "")
+    if (
+      stockChanged &&
+      args.originalStock !== undefined &&
+      args.originalStock !== String(product.stock ?? "")
+    ) {
+      throw new ConvexError("STOCK_CHANGED")
+    }
     let nextPhoto = product.photoStorageId
     let previousPhotoToDelete: typeof product.photoStorageId
     if (args.clearPhoto) {
@@ -161,6 +190,10 @@ export const update = mutation({
       description: args.description,
       price: args.price,
       available: args.available,
+      stock:
+        stockChanged && (args.clearStock || args.stock !== undefined)
+          ? requestedStock
+          : product.stock,
       supportsDelivery: args.supportsDelivery,
       ...(nextPhoto ? { photoStorageId: nextPhoto } : {}),
     })
@@ -193,5 +226,61 @@ export const remove = mutation({
       await deleteStorageIfUnreferenced(ctx, product.photoStorageId)
     }
     return null
+  },
+})
+
+export const listForStore = query({
+  args: { slug: v.string(), paginationOpts: paginationOptsValidator },
+  returns: paginationResultValidator(storeProduct),
+  handler: async (ctx, args) => {
+    const business = await ctx.db
+      .query("businesses")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .unique()
+    if (!business || isBusinessSuspended(business))
+      throw new ConvexError("NOT_FOUND")
+    const result = await ctx.db
+      .query("products")
+      .withIndex("by_businessId_and_available", (q) =>
+        q.eq("businessId", business._id).eq("available", true)
+      )
+      .order("desc")
+      .paginate(args.paginationOpts)
+    return {
+      ...result,
+      page: await Promise.all(
+        result.page.map((row) => toStoreProduct(ctx, row))
+      ),
+    }
+  },
+})
+
+// Resolve the whole cart in one snapshot. A failed read must never look like
+// a missing product, since the storefront removes missing items from cookies.
+export const listForCart = query({
+  args: { slug: v.string(), productIds: v.array(v.string()) },
+  returns: v.array(storeProduct),
+  handler: async (ctx, args) => {
+    if (args.productIds.length > 50) throw new ConvexError("INVALID_ITEMS")
+    const business = await ctx.db
+      .query("businesses")
+      .withIndex("by_slug", (q) => q.eq("slug", args.slug))
+      .unique()
+    if (!business || isBusinessSuspended(business))
+      throw new ConvexError("NOT_FOUND")
+    const products = await Promise.all(
+      [...new Set(args.productIds)].map(async (value) => {
+        const id = ctx.db.normalizeId("products", value)
+        const product = id && (await ctx.db.get("products", id))
+        if (
+          !product ||
+          product.businessId !== business._id ||
+          !product.available
+        )
+          return null
+        return toStoreProduct(ctx, product)
+      })
+    )
+    return products.filter((product) => product !== null)
   },
 })

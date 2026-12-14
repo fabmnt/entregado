@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import rateLimiter from "@convex-dev/rate-limiter/test"
 import { convexTest } from "convex-test"
 import betterAuth from "@convex-dev/better-auth/test"
 import aggregate from "@convex-dev/aggregate/test"
@@ -11,6 +12,8 @@ const modules = import.meta.glob("./**/*.ts")
 async function setup() {
   const t = convexTest(schema, modules)
   betterAuth.register(t)
+  rateLimiter.register(t)
+  process.env.ORDER_SERVER_SECRET = "synthetic-test-server-secret"
   aggregate.register(t, "orderMetrics")
   const account = async (
     name: string,
@@ -24,7 +27,7 @@ async function setup() {
           data: {
             name,
             email: `${name}@example.test`,
-            emailVerified: false,
+            emailVerified: true,
             createdAt: Date.now(),
             updatedAt: Date.now(),
           },
@@ -94,6 +97,9 @@ async function setup() {
     paymentMethod: "cash_on_delivery" | "transfer" = "cash_on_delivery"
   ) =>
     t.mutation(api.orders.create, {
+      source: "trusted-source",
+      serverSecret: process.env.ORDER_SERVER_SECRET,
+      idempotencyKey: crypto.randomUUID(),
       slug: "shop",
       items: [{ productId, quantity: 2 }],
       buyerName: "Private Buyer",
@@ -338,7 +344,8 @@ test("deactivation releases accepted legacy orders as ready and revokes personal
 
 test("history pagination, exact date boundaries and idempotent legacy backfill", async () => {
   const { t, owner, create } = await setup()
-  const from = Date.parse("2026-12-13T00:00:00-06:00")
+  const from =
+    Math.floor((Date.now() - 21600000) / 86400000 + 1) * 86400000 + 21600000
   const clock = vi.spyOn(Date, "now")
   clock.mockReturnValue(from)
   const a = await create()

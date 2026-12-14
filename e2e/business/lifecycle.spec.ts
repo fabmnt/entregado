@@ -91,7 +91,13 @@ test("ciclo completo, privacidad, actualización automática, desconexión y res
       path: `${evidence}/02-tracking-preparacion.png`,
       fullPage: true,
     })
+  const notice = page.getByRole("link", { name: "Avisar al cliente" })
+  await expect(notice).toHaveAttribute("href", /preparando/)
   await page.getByRole("button", { name: "Marcar listo" }).click()
+  await expect(notice).toHaveAttribute("href", /espera.*repartidor/)
+  const reason = page.getByLabel("Motivo de cancelación")
+  await reason.fill("Borrador")
+  await reason.blur()
   await expect(
     rider.getByRole("button", { name: "Aceptar", exact: true })
   ).toBeVisible({ timeout: 30000 })
@@ -117,6 +123,8 @@ test("ciclo completo, privacidad, actualización automática, desconexión y res
   await expect(
     buyer.getByRole("heading", { name: "Tu pedido va en camino" })
   ).toBeVisible({ timeout: 30000 })
+  await expect(notice).toHaveAttribute("href", /camino/, { timeout: 30000 })
+  await expect(reason).toHaveValue("Borrador")
   await rider
     .getByRole("button", { name: "Confirmar cobro y entregar" })
     .click()
@@ -258,6 +266,9 @@ test("retiro con transferencia, cancelación con motivo y desactivación del rep
       path: `${evidence}/09-cancelado-movil.png`,
       fullPage: true,
     })
+  const cancelled = page.locator("li").filter({ hasText: "Cancelación prueba" })
+  await expect(cancelled).toContainText("Cancelada")
+  await expect(cancelled.getByRole("button", { name: /Marcar/ })).toHaveCount(0)
   await placeOrder("Reasignar prueba")
   await page.goto(`/admin/${business.slug}/sales`)
   await page.getByRole("button", { name: "Confirmar y preparar" }).click()

@@ -21,12 +21,22 @@ export const productFormSchema = z.object({
       const parsed = Number(value.replace(",", "."))
       return Number.isFinite(parsed) && parsed >= 0
     }, "El precio debe ser 0 o más"),
+  stock: z
+    .string()
+    .optional()
+    .default("")
+    .refine(
+      (value) =>
+        value === "" ||
+        (Number.isSafeInteger(Number(value)) && Number(value) >= 0),
+      "Existencias inválidas"
+    ),
   available: z.boolean(),
   supportsDelivery: z.boolean(),
 })
 
 export type ProductFieldErrors = Partial<
-  Record<"name" | "description" | "price" | "photo", string>
+  Record<"name" | "description" | "price" | "photo" | "stock", string>
 >
 
 export type ProductMutationResult =
@@ -58,6 +68,15 @@ function mapProductError(error: unknown): ProductMutationResult | null {
       ok: false,
       status: 403,
       error: "No puedes editar este producto",
+      fieldErrors: {},
+    }
+  }
+  if (isConvexErrorCode(error, "STOCK_CHANGED")) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Las existencias cambiaron. Recarga el producto antes de ajustar la cantidad.",
       fieldErrors: {},
     }
   }
@@ -131,6 +150,7 @@ export async function createProduct(
       description: parsed.data.description,
       price: parsePrice(parsed.data.price),
       available: parsed.data.available,
+      stock: parsed.data.stock === "" ? undefined : Number(parsed.data.stock),
       supportsDelivery: parsed.data.supportsDelivery,
       ...(photoStorageId ? { photoStorageId } : {}),
     })
@@ -149,7 +169,11 @@ export async function updateProduct(
   productId: Id<"products">,
   input: unknown,
   token: string | null,
-  options: { photoStorageId?: Id<"_storage">; clearPhoto: boolean }
+  options: {
+    photoStorageId?: Id<"_storage">
+    clearPhoto: boolean
+    originalStock: string
+  }
 ): Promise<ProductMutationResult> {
   const parsed = productFormSchema.safeParse(input)
 
@@ -175,10 +199,13 @@ export async function updateProduct(
     const product = await getConvexClient(token).mutation(api.products.update, {
       slug,
       productId,
+      clearStock: parsed.data.stock === "",
+      originalStock: options.originalStock,
       name: parsed.data.name,
       description: parsed.data.description,
       price: parsePrice(parsed.data.price),
       available: parsed.data.available,
+      stock: parsed.data.stock === "" ? undefined : Number(parsed.data.stock),
       supportsDelivery: parsed.data.supportsDelivery,
       clearPhoto: options.clearPhoto,
       ...(options.photoStorageId

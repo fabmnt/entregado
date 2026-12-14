@@ -13,7 +13,7 @@ import {
   requireBusinessBySlug,
   requireManagedBusiness,
 } from "./access"
-import { deleteStorageIfUnreferenced } from "./files"
+import { deleteStorageIfUnreferenced, requireOwnedImage } from "./files"
 import { requireSignedInUser } from "./identity"
 import { parseNicaraguaE164 } from "./phone"
 import { toStoreProduct } from "./products"
@@ -28,11 +28,17 @@ const SUSPENSION_REASON_MAX = 200
 const STOREFRONT_PRODUCT_LIMIT = 100
 const RESERVED_SLUGS = new Set([
   "login",
+  "privacidad",
+  "soporte",
+  "terminos",
+  "account-help",
+  "reset-password",
   "register",
   "logout",
   "admin",
   "api",
   "rider",
+  "inactive",
 ])
 
 const createArgs = v.object({
@@ -101,6 +107,7 @@ async function toManagedBusiness(
     phone: doc.phone,
     address: doc.address,
     hours: doc.hours,
+    operations: doc.operations,
     suspendedAt: doc.suspendedAt ?? null,
     suspensionReason: doc.suspensionReason ?? null,
   }
@@ -145,7 +152,7 @@ export const getBySlug = query({
 })
 
 export const getStoreBySlug = query({
-  args: { slug: v.string() },
+  args: { slug: v.string(), omitProducts: v.optional(v.boolean()) },
   returns: v.union(storefront, v.null()),
   handler: async (ctx, args) => {
     const business = await ctx.db
@@ -157,6 +164,8 @@ export const getStoreBySlug = query({
       return null
     }
 
+    if (args.omitProducts)
+      return { business: await toManagedBusiness(ctx, business), products: [] }
     const productRows = await ctx.db
       .query("products")
       .withIndex("by_businessId_and_available", (q) =>
@@ -275,6 +284,7 @@ export const create = mutation({
       throw new ConvexError("SLUG_TAKEN")
     }
 
+    if (args.logoStorageId) await requireOwnedImage(ctx, args.logoStorageId)
     const whatsapp = parseNicaraguaE164(args.whatsapp)
 
     const id = await ctx.db.insert("businesses", {
@@ -302,6 +312,7 @@ export const updateProfile = mutation({
   returns: managedBusiness,
   handler: async (ctx, args) => {
     const business = await requireManagedBusiness(ctx, args.slug)
+    if (args.logoStorageId) await requireOwnedImage(ctx, args.logoStorageId)
     const whatsapp = parseNicaraguaE164(args.whatsapp)
     const phone = optionalText(args.phone)
     const parsedPhone = phone ? parseNicaraguaE164(phone) : undefined
@@ -334,6 +345,7 @@ export const updateProfile = mutation({
       ...(address ? { address } : {}),
       ...(hours ? { hours } : {}),
       ...(nextLogo ? { logoStorageId: nextLogo } : {}),
+      operations: business.operations,
       ownerTokenIdentifier: business.ownerTokenIdentifier,
       // replace() drops fields it does not list, so the admin suspension
       // state must be carried over explicitly.

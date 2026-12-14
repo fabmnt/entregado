@@ -245,24 +245,28 @@ function orderSummary(order: OrderView) {
                   {paymentMethodLabel(order.paymentMethod)} ·{" "}
                   {paymentStatusLabel(order.paymentStatus)}
                 </p>
-                {order.paymentStatus === "pending" ? (
-                  <p class="text-sm">
-                    Por cobrar {formatCordoba(order.totalPrice)}
-                  </p>
-                ) : null}
-                <form method="post">
-                  <input type="hidden" name="orderId" value={order.id} />
-                  <button
-                    class={buttonVariants({ variant: "outline" })}
-                    type="submit"
-                    name="intent"
-                    value={order.paymentStatus === "paid" ? "unpay" : "pay"}
-                  >
-                    {order.paymentStatus === "paid"
-                      ? "Marcar sin pagar"
-                      : "Marcar pagado"}
-                  </button>
-                </form>
+                {order.status !== "cancelled" && (
+                  <>
+                    {order.paymentStatus === "pending" ? (
+                      <p class="text-sm">
+                        Por cobrar {formatCordoba(order.totalPrice)}
+                      </p>
+                    ) : null}
+                    <form method="post">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <button
+                        class={buttonVariants({ variant: "outline" })}
+                        type="submit"
+                        name="intent"
+                        value={order.paymentStatus === "paid" ? "unpay" : "pay"}
+                      >
+                        {order.paymentStatus === "paid"
+                          ? "Marcar sin pagar"
+                          : "Marcar pagado"}
+                      </button>
+                    </form>
+                  </>
+                )}
               </li>
             ))}
           </ul>
