@@ -47,6 +47,13 @@ export async function getSignedInUser(
     .withIndex("by_auth_user", (q) => q.eq("authUserId", user._id))
     .unique()
 
+  if (
+    !profile ||
+    (profile.kind !== "rider" &&
+      (profile.active === false || !user.emailVerified))
+  )
+    return null
+
   // Riders are renamed from the business panel, so their profile name is the
   // source of truth; owners keep the name from sign-up.
   const name =

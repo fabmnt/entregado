@@ -38,10 +38,10 @@ if (Astro.request.method === "POST") {
     const response = await postConvexAuth(
       Astro.request,
       "/api/auth/sign-up/email",
-      parsed.data
+      { ...parsed.data, callbackURL: new URL("/login", Astro.url.origin).href }
     )
     if (response.ok) {
-      return redirectWithCookies("/admin", response)
+      return redirectWithCookies("/account-help?sent=1", response)
     }
     formError = await authErrorMessage(response)
   }
@@ -51,7 +51,7 @@ if (Astro.request.method === "POST") {
 <AuthShell
   title="Registro | Entregado"
   heading="Crear cuenta"
-  description="La primera cuenta que se registre es admin general. Las siguientes son de dueño de negocio."
+  description="Registro por invitación. Debes verificar tu correo antes de entrar."
 >
   <form method="post" class="flex flex-col gap-6">
     {

@@ -184,7 +184,7 @@ export const create = mutation({
 
     let authUserId: string
     try {
-      const created = await createAuth(ctx).api.signUpEmail({
+      const created = await createAuth(ctx, true).api.signUpEmail({
         body: {
           name,
           email,

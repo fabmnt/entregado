@@ -16,6 +16,8 @@ export type SignedInUser = {
 
 export const RESERVED_BUSINESS_SLUGS = [
   "login",
+  "account-help",
+  "reset-password",
   "register",
   "logout",
   "admin",

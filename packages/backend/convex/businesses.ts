@@ -13,7 +13,7 @@ import {
   requireBusinessBySlug,
   requireManagedBusiness,
 } from "./access"
-import { deleteStorageIfUnreferenced } from "./files"
+import { deleteStorageIfUnreferenced, requireOwnedImage } from "./files"
 import { requireSignedInUser } from "./identity"
 import { parseNicaraguaE164 } from "./phone"
 import { toStoreProduct } from "./products"
@@ -28,11 +28,14 @@ const SUSPENSION_REASON_MAX = 200
 const STOREFRONT_PRODUCT_LIMIT = 100
 const RESERVED_SLUGS = new Set([
   "login",
+  "account-help",
+  "reset-password",
   "register",
   "logout",
   "admin",
   "api",
   "rider",
+  "inactive",
 ])
 
 const createArgs = v.object({
@@ -275,6 +278,7 @@ export const create = mutation({
       throw new ConvexError("SLUG_TAKEN")
     }
 
+    if (args.logoStorageId) await requireOwnedImage(ctx, args.logoStorageId)
     const whatsapp = parseNicaraguaE164(args.whatsapp)
 
     const id = await ctx.db.insert("businesses", {
@@ -302,6 +306,7 @@ export const updateProfile = mutation({
   returns: managedBusiness,
   handler: async (ctx, args) => {
     const business = await requireManagedBusiness(ctx, args.slug)
+    if (args.logoStorageId) await requireOwnedImage(ctx, args.logoStorageId)
     const whatsapp = parseNicaraguaE164(args.whatsapp)
     const phone = optionalText(args.phone)
     const parsedPhone = phone ? parseNicaraguaE164(phone) : undefined
