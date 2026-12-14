@@ -195,6 +195,7 @@ if (Astro.request.method === "POST") {
         clearCart(Astro.cookies, slug)
         return Astro.redirect(`/${slug}/order/${result.order.id}`, 303)
       }
+      if (result.status === 503) Astro.response.status = 503
       formError = result.error
       fieldErrors = result.fieldErrors
       if (result.status === 404) {

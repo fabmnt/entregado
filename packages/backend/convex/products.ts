@@ -149,6 +149,7 @@ export const update = mutation({
     photoStorageId: v.optional(v.id("_storage")),
     clearPhoto: v.boolean(),
     clearStock: v.optional(v.boolean()),
+    originalStock: v.optional(v.string()),
   },
   returns: storeProduct,
   handler: async (ctx, args) => {
@@ -162,6 +163,15 @@ export const update = mutation({
     if (!stockSchema.safeParse(args.stock).success)
       throw new ConvexError("INVALID_STOCK")
 
+    const requestedStock = args.clearStock ? undefined : args.stock
+    const stockChanged = args.originalStock !== String(requestedStock ?? "")
+    if (
+      stockChanged &&
+      args.originalStock !== undefined &&
+      args.originalStock !== String(product.stock ?? "")
+    ) {
+      throw new ConvexError("STOCK_CHANGED")
+    }
     let nextPhoto = product.photoStorageId
     let previousPhotoToDelete: typeof product.photoStorageId
     if (args.clearPhoto) {
@@ -180,7 +190,10 @@ export const update = mutation({
       description: args.description,
       price: args.price,
       available: args.available,
-      stock: args.clearStock ? undefined : (args.stock ?? product.stock),
+      stock:
+        stockChanged && (args.clearStock || args.stock !== undefined)
+          ? requestedStock
+          : product.stock,
       supportsDelivery: args.supportsDelivery,
       ...(nextPhoto ? { photoStorageId: nextPhoto } : {}),
     })

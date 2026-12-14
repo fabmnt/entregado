@@ -71,6 +71,15 @@ function mapProductError(error: unknown): ProductMutationResult | null {
       fieldErrors: {},
     }
   }
+  if (isConvexErrorCode(error, "STOCK_CHANGED")) {
+    return {
+      ok: false,
+      status: 400,
+      error:
+        "Las existencias cambiaron. Recarga el producto antes de ajustar la cantidad.",
+      fieldErrors: {},
+    }
+  }
   if (isConvexErrorCode(error, "INVALID_PRICE")) {
     return {
       ok: false,
@@ -160,7 +169,11 @@ export async function updateProduct(
   productId: Id<"products">,
   input: unknown,
   token: string | null,
-  options: { photoStorageId?: Id<"_storage">; clearPhoto: boolean }
+  options: {
+    photoStorageId?: Id<"_storage">
+    clearPhoto: boolean
+    originalStock: string
+  }
 ): Promise<ProductMutationResult> {
   const parsed = productFormSchema.safeParse(input)
 
@@ -187,6 +200,7 @@ export async function updateProduct(
       slug,
       productId,
       clearStock: parsed.data.stock === "",
+      originalStock: options.originalStock,
       name: parsed.data.name,
       description: parsed.data.description,
       price: parsePrice(parsed.data.price),

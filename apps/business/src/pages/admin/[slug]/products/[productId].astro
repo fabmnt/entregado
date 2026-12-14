@@ -62,6 +62,7 @@ let formValues = {
   available: product.available,
   supportsDelivery: product.supportsDelivery,
 }
+let originalStock = formValues.stock
 let photoUrl = product.photoUrl
 let fieldErrors: ProductFieldErrors = {}
 let formError = ""
@@ -78,6 +79,7 @@ if (Astro.request.method === "POST") {
     }
     formError = result.error
   } else {
+    originalStock = String(form.get("originalStock") ?? "")
     formValues = {
       name: String(form.get("name") ?? ""),
       description: String(form.get("description") ?? ""),
@@ -119,6 +121,7 @@ if (Astro.request.method === "POST") {
           parsed.data,
           token,
           {
+            originalStock,
             photoStorageId,
             clearPhoto,
           }
@@ -137,6 +140,7 @@ if (Astro.request.method === "POST") {
             available: result.product.available,
             supportsDelivery: result.product.supportsDelivery,
           }
+          originalStock = formValues.stock
           photoUrl = result.product.photoUrl
         } else {
           formError = result.error
@@ -178,6 +182,7 @@ if (Astro.request.method === "POST") {
       }
       <FieldGroup>
         <Field>
+          <input type="hidden" name="originalStock" value={originalStock} />
           <FieldLabel htmlFor="stock">Existencias (opcional)</FieldLabel>
           <Input
             id="stock"

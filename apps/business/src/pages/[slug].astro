@@ -3,6 +3,7 @@ import { isBusinessOpen, nicaraguaLocalDigits } from "@entregado/utils"
 import { api, getConvexClient } from "../lib/convex"
 import ProductCard from "../components/product-card.astro"
 import Layout from "../layouts/main.astro"
+import { withCursorFallback } from "../lib/pagination"
 import { getStorefront } from "../lib/businesses"
 import { getWebAppUrl } from "../lib/web-url"
 import { addCartItem, cartUnitCount, readCart, writeCart } from "../lib/cart"
@@ -23,10 +24,12 @@ if (!store) {
 
 const { business } = store
 const cursor = Astro.url.searchParams.get("cursor")
-const catalog = await getConvexClient().query(api.products.listForStore, {
-  slug,
-  paginationOpts: { numItems: 24, cursor },
-})
+const catalog = await withCursorFallback(cursor, (pageCursor) =>
+  getConvexClient().query(api.products.listForStore, {
+    slug,
+    paginationOpts: { numItems: 24, cursor: pageCursor },
+  })
+)
 const products = catalog.page
 const recent = (Astro.cookies.get(`recent-orders-${slug}`)?.value ?? "")
   .split(",")
