@@ -47,6 +47,7 @@ let formValues = {
   name: "",
   description: "",
   price: "",
+  stock: "",
   available: true,
   supportsDelivery: true,
 }
@@ -59,6 +60,7 @@ if (Astro.request.method === "POST") {
     name: String(form.get("name") ?? ""),
     description: String(form.get("description") ?? ""),
     price: String(form.get("price") ?? ""),
+    stock: String(form.get("stock") ?? ""),
     available: form.get("available") === "on",
     supportsDelivery: form.get("supportsDelivery") === "on",
   }
@@ -169,6 +171,21 @@ const products = await listManagedProducts(slug, token, cursor)
         ) : null
       }
       <FieldGroup>
+        <Field>
+          <FieldLabel htmlFor="stock">Existencias (opcional)</FieldLabel>
+          <Input
+            id="stock"
+            name="stock"
+            type="number"
+            min="0"
+            step="1"
+            defaultValue={formValues.stock}
+          />
+          <FieldDescription
+            >Vacío: sin control de inventario. Cero: agotado.</FieldDescription
+          >
+          {fieldErrors.stock && <FieldError>{fieldErrors.stock}</FieldError>}
+        </Field>
         <Field data-invalid={fieldErrors.name ? true : undefined}>
           <FieldLabel htmlFor="name">Nombre</FieldLabel>
           <Input

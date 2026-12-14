@@ -74,7 +74,12 @@ export type CheckoutFieldErrors = Partial<
 
 export type CheckoutResult =
   | { ok: true; order: OrderView }
-  | { ok: false; status: 400; error: string; fieldErrors: CheckoutFieldErrors }
+  | {
+      ok: false
+      status: 400 | 503
+      error: string
+      fieldErrors: CheckoutFieldErrors
+    }
   | { ok: false; status: 404; error: string; fieldErrors: CheckoutFieldErrors }
 
 export type OrderActionResult = { ok: true } | { ok: false; error: string }
@@ -134,7 +139,8 @@ export async function getPublicOrder(slug: string, orderId: Id<"orders">) {
 export async function createOrder(
   slug: string,
   items: CartItem[],
-  input: unknown
+  input: unknown,
+  request: { source: string; idempotencyKey: string }
 ): Promise<CheckoutResult> {
   const parsed = checkoutSchema.safeParse(input)
   if (!parsed.success) {
@@ -160,6 +166,8 @@ export async function createOrder(
   try {
     const order = await getConvexClient().mutation(api.orders.create, {
       slug,
+      serverSecret: import.meta.env.ORDER_SERVER_SECRET,
+      ...request,
       items: items.map((item) => ({
         productId: item.productId as Id<"products">,
         quantity: item.quantity,
@@ -172,6 +180,22 @@ export async function createOrder(
     })
     return { ok: true, order }
   } catch (error) {
+    const messages = {
+      STORE_CLOSED:
+        "El negocio está cerrado. Intenta en su horario de atención.",
+      OUT_OF_STOCK:
+        "No quedan suficientes existencias. Revisa las cantidades del pedido.",
+      FULFILLMENT_DISABLED: "El negocio no ofrece esa modalidad de entrega.",
+      PAYMENT_DISABLED: "Elige uno de los métodos de pago disponibles.",
+      RATE_LIMITED:
+        "Llegaste al límite de pedidos. Espera unos minutos antes de reintentar.",
+      IDEMPOTENCY_CONFLICT:
+        "Los datos cambiaron después del envío. Actualiza una cantidad para iniciar un nuevo pedido.",
+    }
+    for (const [code, message] of Object.entries(messages)) {
+      if (isConvexErrorCode(error, code))
+        return { ok: false, status: 400, error: message, fieldErrors: {} }
+    }
     if (isConvexErrorCode(error, "NOT_FOUND")) {
       return {
         ok: false,
@@ -234,7 +258,21 @@ export async function createOrder(
         fieldErrors: { buyerName: "El nombre es obligatorio" },
       }
     }
-    throw error
+    console.error(
+      JSON.stringify({
+        event: "checkout_failed",
+        reason: isConvexErrorCode(error, "FORBIDDEN")
+          ? "server_auth"
+          : "backend",
+      })
+    )
+    return {
+      ok: false,
+      status: 503,
+      error:
+        "No pudimos confirmar el pedido. Intenta de nuevo en unos minutos.",
+      fieldErrors: {},
+    }
   }
 }
 

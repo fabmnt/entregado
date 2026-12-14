@@ -104,6 +104,7 @@ async function toManagedBusiness(
     phone: doc.phone,
     address: doc.address,
     hours: doc.hours,
+    operations: doc.operations,
     suspendedAt: doc.suspendedAt ?? null,
     suspensionReason: doc.suspensionReason ?? null,
   }
@@ -148,7 +149,7 @@ export const getBySlug = query({
 })
 
 export const getStoreBySlug = query({
-  args: { slug: v.string() },
+  args: { slug: v.string(), omitProducts: v.optional(v.boolean()) },
   returns: v.union(storefront, v.null()),
   handler: async (ctx, args) => {
     const business = await ctx.db
@@ -160,6 +161,8 @@ export const getStoreBySlug = query({
       return null
     }
 
+    if (args.omitProducts)
+      return { business: await toManagedBusiness(ctx, business), products: [] }
     const productRows = await ctx.db
       .query("products")
       .withIndex("by_businessId_and_available", (q) =>
@@ -339,6 +342,7 @@ export const updateProfile = mutation({
       ...(address ? { address } : {}),
       ...(hours ? { hours } : {}),
       ...(nextLogo ? { logoStorageId: nextLogo } : {}),
+      operations: business.operations,
       ownerTokenIdentifier: business.ownerTokenIdentifier,
       // replace() drops fields it does not list, so the admin suspension
       // state must be carried over explicitly.

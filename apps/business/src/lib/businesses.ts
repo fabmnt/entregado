@@ -149,7 +149,10 @@ export async function getManagedBusiness(
 }
 
 export async function getStorefront(slug: string): Promise<Storefront | null> {
-  return await getConvexClient().query(api.businesses.getStoreBySlug, { slug })
+  return await getConvexClient().query(api.businesses.getStoreBySlug, {
+    slug,
+    omitProducts: true,
+  })
 }
 
 const SUSPENSION_DATE_FORMAT = new Intl.DateTimeFormat("es-NI", {
