@@ -175,6 +175,11 @@ test("business and file isolation includes riders, anonymous callers and persist
     productPitch: "",
     whatsapp: "+50588888888",
   }
+  for (const slug of ["account-help", "reset-password", "inactive"]) {
+    await expect(
+      owner.mutation(api.businesses.create, { ...business, slug })
+    ).rejects.toThrow("SLUG_RESERVED")
+  }
   await owner.mutation(api.businesses.create, business)
   const png = Uint8Array.from(
     atob(
@@ -328,4 +333,25 @@ test("HTTP registration enforces beta and never accepts an injected role", async
   console.log(
     `HTTP POST /api/auth/sign-up/email with blocked email and role=admin: ${blocked.status}; persisted users=0`
   )
+})
+
+test("invited HTTP signup ignores roles and follows the emailed verification link", async () => {
+  const t = setup()
+  const origin = "http://localhost:4322"
+  const response = await t.fetch("/api/auth/sign-up/email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Origin: origin },
+    body: JSON.stringify({
+      ...body,
+      role: "admin",
+      callbackURL: origin + "/login",
+    }),
+  })
+  expect(response.status).toBe(200)
+  const link = new URL(emails[0].text.split(": ")[1])
+  expect(link.origin).toBe(origin)
+  const verified = await t.fetch(link.pathname + link.search)
+  expect(verified.headers.get("location")).toBe(origin + "/login")
+  const profiles = await t.run((ctx) => ctx.db.query("users").collect())
+  expect(profiles.map((profile) => profile.kind)).toEqual(["business_owner"])
 })

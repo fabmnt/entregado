@@ -28,11 +28,14 @@ const SUSPENSION_REASON_MAX = 200
 const STOREFRONT_PRODUCT_LIMIT = 100
 const RESERVED_SLUGS = new Set([
   "login",
+  "account-help",
+  "reset-password",
   "register",
   "logout",
   "admin",
   "api",
   "rider",
+  "inactive",
 ])
 
 const createArgs = v.object({
