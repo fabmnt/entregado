@@ -1,5 +1,6 @@
 ---
 import "../styles/global.css"
+import OperationalLinks from "../components/operational-links.astro"
 
 interface Props {
   title?: string
@@ -22,5 +23,6 @@ const {
   </head>
   <body class="bg-background text-foreground antialiased">
     <slot />
+    <OperationalLinks />
   </body>
 </html>

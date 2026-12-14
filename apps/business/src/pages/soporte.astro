@@ -1,0 +1,29 @@
+---
+import Main from "../layouts/main.astro"
+import { z } from "zod"
+const raw = import.meta.env.PUBLIC_SUPPORT_URL
+const parsed = z.url().safeParse(raw)
+const supportUrl =
+  parsed.success &&
+  new URL(parsed.data).protocol === "https:" &&
+  !new URL(parsed.data).username &&
+  !new URL(parsed.data).password
+    ? parsed.data
+    : null
+---
+
+<Main title="Soporte | Entregado">
+  <main class="mx-auto min-h-[60vh] max-w-3xl px-5 py-12">
+    <a class="underline" href="/">Inicio</a>
+    <h1 class="my-8 text-3xl font-semibold">Soporte</h1>
+    {
+      supportUrl ? (
+        <a class="underline" href={supportUrl} rel="noopener noreferrer">
+          Contactar con soporte
+        </a>
+      ) : (
+        <p>El canal de soporte todavía no está configurado.</p>
+      )
+    }
+  </main>
+</Main>

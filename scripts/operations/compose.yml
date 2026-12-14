@@ -1,0 +1,30 @@
+services:
+  backend:
+    image: &backend-image ghcr.io/convex/convex-backend@sha256:2b4141b902e6557e4f238f0dd40d2cd5ab77f5094995d4d0339570a186549bf4
+    ports:
+      - "127.0.0.1:33210:3210"
+      - "127.0.0.1:33211:3211"
+    environment:
+      CONVEX_CLOUD_ORIGIN: http://127.0.0.1:33210
+      CONVEX_SITE_ORIGIN: http://127.0.0.1:33211
+      DISABLE_BEACON: "true"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3210/version"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  recovery:
+    profiles: [recovery]
+    image: *backend-image
+    ports:
+      - "127.0.0.1:33212:3210"
+      - "127.0.0.1:33213:3211"
+    environment:
+      CONVEX_CLOUD_ORIGIN: http://127.0.0.1:33212
+      CONVEX_SITE_ORIGIN: http://127.0.0.1:33213
+      DISABLE_BEACON: "true"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3210/version"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
