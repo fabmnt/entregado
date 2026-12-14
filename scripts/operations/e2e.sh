@@ -34,6 +34,7 @@ CONVEX_SELF_HOSTED_ADMIN_KEY=$("${compose[@]}" exec -T backend ./generate_admin_
 export CONVEX_SELF_HOSTED_ADMIN_KEY
 if [[ -n "${GITHUB_ACTIONS:-}" ]]; then echo "::add-mask::$CONVEX_SELF_HOSTED_ADMIN_KEY"; fi
 export PUBLIC_CONVEX_URL=http://127.0.0.1:33210
+export E2E_CONVEX_URL=$PUBLIC_CONVEX_URL
 export PUBLIC_CONVEX_SITE_URL=http://127.0.0.1:33211
 export SITE_URL=http://localhost:4328
 export PUBLIC_BUSINESS_URL=http://localhost:4328
@@ -59,6 +60,7 @@ cat > "$scratch/businesses.json" <<'JSON'
 [{"slug":"e2e-directory","name":"E2E Directory","kind":"food","description":"Synthetic directory fixture","advantages":"Synthetic","scope":"Synthetic","productPitch":"Synthetic"}]
 JSON
 pnpm --filter @entregado/backend exec convex import --table businesses "$scratch/businesses.json"
+pnpm --filter @entregado/backend exec convex run orderMetrics:backfill '{"cursor":null}'
 pnpm exec playwright test "$@"
 # Recovery rehearsal uses only this run's synthetic data and a second empty backend.
 pnpm --filter @entregado/backend exec convex export --path "$scratch/source.zip" --include-file-storage

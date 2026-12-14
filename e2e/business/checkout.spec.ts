@@ -33,13 +33,16 @@ test.describe("buyer checkout", () => {
     ).toBeVisible()
     await expect(page.getByText(`2 × ${product.name}`)).toBeVisible()
     await expect(page.getByText("Retiro")).toBeVisible()
-    await expect(page.getByText(buyerName)).toBeVisible()
+    await expect(page.locator("body")).not.toContainText(buyerName)
+    await expect(page.locator("body")).not.toContainText("88881111")
 
     await page.goto(`/admin/${business.slug}/sales`)
     await expect(page.getByRole("heading", { name: "En curso" })).toBeVisible()
     await expect(page.getByText(`2 × ${product.name}`).first()).toBeVisible()
 
-    await page.getByRole("button", { name: "Completar" }).click()
+    await page.getByRole("button", { name: "Confirmar y preparar" }).click()
+    await page.getByRole("button", { name: "Marcar listo" }).click()
+    await page.getByRole("button", { name: "Confirmar cobro y retiro" }).click()
     await expect(page).toHaveURL(new RegExp(`/admin/${business.slug}/sales$`))
     await expect(page.getByText("Completada").first()).toBeVisible()
   })

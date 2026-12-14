@@ -1,4 +1,5 @@
 /// <reference types="vite/client" />
+import aggregate from "@convex-dev/aggregate/test"
 import type { FunctionReturnType } from "convex/server"
 import { convexTest } from "convex-test"
 import rateLimiter from "@convex-dev/rate-limiter/test"
@@ -23,6 +24,7 @@ beforeEach(() => {
 async function setup(stock = 2) {
   const t = convexTest(schema, modules)
   rateLimiter.register(t)
+  aggregate.register(t, "orderMetrics")
   const owner = t.withIdentity({
     subject: "owner",
     issuer: "https://test.local",
@@ -88,11 +90,13 @@ test("agotado rechaza y cancelar restituye una sola vez", async () => {
     })
   ).rejects.toThrow("OUT_OF_STOCK")
   await owner.mutation(api.orders.cancelAsOwner, {
+    reason: "Solicitud del cliente",
     slug: args.slug,
     orderId: order.id,
   })
   await expect(
     owner.mutation(api.orders.cancelAsOwner, {
+      reason: "Solicitud del cliente",
       slug: args.slug,
       orderId: order.id,
     })

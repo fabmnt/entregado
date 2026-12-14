@@ -13,6 +13,8 @@ export const userKind = v.union(
 )
 export const orderStatus = v.union(
   v.literal("pending"),
+  v.literal("preparing"),
+  v.literal("ready"),
   v.literal("accepted"),
   v.literal("completed"),
   v.literal("cancelled")
@@ -133,11 +135,15 @@ export const orderView = v.object({
   paymentStatus: paymentStatus,
   riderName: v.union(v.string(), v.null()),
   createdAt: v.string(),
+  cancellationReason: v.union(v.string(), v.null()),
 })
 
 // Buyer-facing receipt view. Adds the close-out timestamps the tracking page
 // needs; PII stays masked by the query that returns it.
 export const publicOrderView = orderView.extend({
+  preparingAt: v.union(v.number(), v.null()),
+  readyAt: v.union(v.number(), v.null()),
+  acceptedAt: v.union(v.number(), v.null()),
   completedAt: v.union(v.number(), v.null()),
   cancelledAt: v.union(v.number(), v.null()),
 })
@@ -150,6 +156,7 @@ export const riderView = v.object({
 })
 
 export default defineSchema({
+  orderMetricState: defineTable({ ready: v.boolean() }),
   fileOwners: defineTable({
     storageId: v.id("_storage"),
     tokenIdentifier: v.string(),
@@ -193,8 +200,12 @@ export default defineSchema({
     paidAt: v.optional(v.number()),
     riderUserId: v.optional(v.id("users")),
     riderName: v.optional(v.string()),
+    preparingAt: v.optional(v.number()),
+    readyAt: v.optional(v.number()),
+    acceptedAt: v.optional(v.number()),
     completedAt: v.optional(v.number()),
     cancelledAt: v.optional(v.number()),
+    cancellationReason: v.optional(v.string()),
   })
     .index("by_businessId", ["businessId"])
     .index("by_businessId_and_idempotencyKey", ["businessId", "idempotencyKey"])

@@ -86,8 +86,10 @@ export type OrderActionResult = { ok: true } | { ok: false; error: string }
 
 export function orderStatusLabel(status: OrderStatus): string {
   if (status === "pending") {
-    return "Pendiente"
+    return "Nuevo"
   }
+  if (status === "preparing") return "En preparación"
+  if (status === "ready") return "Listo"
   if (status === "accepted") {
     return "En entrega"
   }
@@ -308,10 +310,12 @@ export async function completeOrderAsOwner(
 export async function cancelOrderAsOwner(
   slug: string,
   orderId: Id<"orders">,
-  token: string
+  token: string,
+  reason: string
 ): Promise<OrderActionResult> {
   try {
     await getConvexClient(token).mutation(api.orders.cancelAsOwner, {
+      reason,
       slug,
       orderId,
     })
@@ -383,6 +387,11 @@ export async function completeOrderAsRider(
     })
     return { ok: true }
   } catch (error) {
+    if (isConvexErrorCode(error, "PAYMENT_REQUIRED"))
+      return {
+        ok: false,
+        error: "El negocio debe confirmar la transferencia antes de entregar",
+      }
     if (isConvexErrorCode(error, "RIDER_INACTIVE")) {
       return { ok: false, error: "Tu cuenta está desactivada" }
     }
@@ -400,11 +409,18 @@ export async function completeOrderAsRider(
 }
 
 function mapOwnerOrderError(error: unknown, action: string): OrderActionResult {
+  if (isConvexErrorCode(error, "PAYMENT_REQUIRED"))
+    return {
+      ok: false,
+      error: "Confirma el pago por transferencia antes de entregar",
+    }
+  if (isConvexErrorCode(error, "INVALID_REASON"))
+    return { ok: false, error: "Escribe un motivo de hasta 500 caracteres" }
   if (isConvexErrorCode(error, "ORDER_NOT_OPEN")) {
     return { ok: false, error: "Ese pedido ya está cerrado" }
   }
   if (isConvexErrorCode(error, "ORDER_NOT_AVAILABLE")) {
-    return { ok: false, error: "Solo los retiros se completan aquí" }
+    return { ok: false, error: "El pedido cambió o aún no está listo" }
   }
   if (isConvexErrorCode(error, "UNAUTHENTICATED")) {
     return { ok: false, error: "Inicia sesión para continuar" }
@@ -416,4 +432,22 @@ function mapOwnerOrderError(error: unknown, action: string): OrderActionResult {
     return { ok: false, error: `No puedes ${action} este pedido` }
   }
   return { ok: false, error: `No se pudo ${action} el pedido` }
+}
+
+export async function advanceOrderAsOwner(
+  slug: string,
+  orderId: Id<"orders">,
+  token: string,
+  status: "preparing" | "ready"
+): Promise<OrderActionResult> {
+  try {
+    await getConvexClient(token).mutation(api.orders.advanceAsOwner, {
+      slug,
+      orderId,
+      status,
+    })
+    return { ok: true }
+  } catch (error) {
+    return mapOwnerOrderError(error, "actualizar")
+  }
 }
