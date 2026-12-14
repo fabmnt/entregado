@@ -30,6 +30,10 @@ test.describe("rider delivery", () => {
     await page.getByRole("button", { name: /Hacer pedido/ }).click()
     await expect(page).toHaveURL(new RegExp(`/${business.slug}/order/`))
 
+    await page.goto(`/admin/${business.slug}/sales`)
+    await page.getByRole("button", { name: "Confirmar y preparar" }).click()
+    await page.getByRole("button", { name: "Marcar listo" }).click()
+
     await page.goto("/admin")
     await page.getByRole("button", { name: "Salir" }).click()
     await expect(page).toHaveURL(/\/login$/)
@@ -44,9 +48,11 @@ test.describe("rider delivery", () => {
     await page.getByRole("button", { name: "Aceptar" }).click()
     await expect(page).toHaveURL(/\/rider$/)
     await expect(
-      page.getByRole("button", { name: "Marcar entregado" })
+      page.getByRole("button", { name: "Confirmar cobro y entregar" })
     ).toBeVisible()
-    await page.getByRole("button", { name: "Marcar entregado" }).click()
+    await page
+      .getByRole("button", { name: "Confirmar cobro y entregar" })
+      .click()
     await expect(page).toHaveURL(/\/rider$/)
 
     await page.getByRole("button", { name: "Salir" }).click()

@@ -1,0 +1,98 @@
+---
+import { buttonVariants } from "@workspace/ui/components/button"
+---
+
+<div
+  class="mx-auto flex max-w-lg items-center gap-3 px-6 pt-6 text-xs text-muted-foreground"
+  data-live-orders
+>
+  <button
+    class={buttonVariants({ variant: "outline", size: "sm" })}
+    type="button"
+    data-sound>Activar sonido</button
+  >
+  <p role="status" data-connection>Actualización automática activa</p>
+</div>
+<script>
+  const REFRESH_INTERVAL_MS = 5000
+  const control = document.querySelector("[data-live-orders]")
+  const button = control?.querySelector<HTMLButtonElement>("[data-sound]")
+  const connection = control?.querySelector("[data-connection]")
+  let audio: AudioContext | undefined
+  let sound = false
+  button?.addEventListener("click", async () => {
+    audio ??= new AudioContext()
+    await audio.resume()
+    sound = !sound
+    button.textContent = sound ? "Desactivar sonido" : "Activar sonido"
+  })
+  let loading = false
+  const refresh = async () => {
+    if (loading || document.hidden) return
+    loading = true
+    try {
+      const response = await fetch(location.href, { cache: "no-store" })
+      if (response.redirected) {
+        location.assign(response.url)
+        return
+      }
+      if (!response.ok) throw new Error("session")
+      const documentNext = new DOMParser().parseFromString(
+        await response.text(),
+        "text/html"
+      )
+      const next = documentNext.querySelector("main")
+      const current = document.querySelector("main")
+      if (!next || !current) throw new Error("page")
+      const changed = next.innerHTML !== current.innerHTML
+      const editing =
+        current.contains(document.activeElement) &&
+        document.activeElement?.matches("input, textarea, select")
+      if (changed && !editing) {
+        const previousIds = new Set(
+          Array.from(current.querySelectorAll('input[name="orderId"]')).map(
+            (input) => (input as HTMLInputElement).value
+          )
+        )
+        const hasNewOrder = Array.from(
+          next.querySelectorAll('input[name="orderId"]')
+        ).some((input) => !previousIds.has((input as HTMLInputElement).value))
+        const drafts = new Map<string, string>()
+        for (const input of current.querySelectorAll<HTMLInputElement>(
+          'input[name="reason"]'
+        )) {
+          const id = input.form?.querySelector<HTMLInputElement>(
+            'input[name="orderId"]'
+          )?.value
+          if (id && input.value) drafts.set(id, input.value)
+        }
+        for (const input of next.querySelectorAll<HTMLInputElement>(
+          'input[name="reason"]'
+        )) {
+          const id = input.form?.querySelector<HTMLInputElement>(
+            'input[name="orderId"]'
+          )?.value
+          if (id && drafts.has(id)) input.value = drafts.get(id) ?? ""
+        }
+        current.replaceWith(next)
+        if (sound && audio && hasNewOrder) {
+          const oscillator = audio.createOscillator()
+          const gain = audio.createGain()
+          gain.gain.value = 0.08
+          oscillator.connect(gain).connect(audio.destination)
+          oscillator.start()
+          oscillator.stop(audio.currentTime + 0.2)
+        }
+      }
+      if (connection) connection.textContent = "Actualizado automáticamente"
+    } catch {
+      if (connection)
+        connection.textContent =
+          "Sin conexión. Reintentando; los datos pueden estar desactualizados."
+    } finally {
+      loading = false
+    }
+  }
+  window.setInterval(refresh, REFRESH_INTERVAL_MS)
+  window.addEventListener("online", refresh)
+</script>

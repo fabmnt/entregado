@@ -38,6 +38,13 @@ Desde la raíz:
 pnpm dlx shadcn@latest add button -c apps/web
 ```
 
+## Preparación operativa
+
+Consulta [operaciones](docs/operaciones.md) para dominios, contenido legal,
+monitoreo, respaldo, restauración y rollback. `pnpm ops:check` valida la
+configuración de publicación y `pnpm e2e` usa exclusivamente Convex desechable.
+No ejecutes pruebas contra el deployment compartido.
+
 ### Operación y pedidos
 
 Cada negocio configura horarios de Nicaragua (UTC-6), cierre temporal,

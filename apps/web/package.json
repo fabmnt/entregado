@@ -24,11 +24,11 @@
     "@types/react-dom": "^19",
     "@workspace/ui": "workspace:*",
     "astro": "^7.3.3",
-    "convex": "^1.45.0",
+    "convex": "^1.51.2",
     "lucide-react": "^1.41.0",
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9",

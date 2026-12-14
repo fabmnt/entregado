@@ -16,6 +16,9 @@ export type SignedInUser = {
 
 export const RESERVED_BUSINESS_SLUGS = [
   "login",
+  "privacidad",
+  "soporte",
+  "terminos",
   "account-help",
   "reset-password",
   "register",
@@ -78,6 +81,8 @@ export type CreateDirectoryBusinessInput = {
 
 export const ORDER_STATUSES = [
   "pending",
+  "preparing",
+  "ready",
   "accepted",
   "completed",
   "cancelled",
@@ -109,10 +114,14 @@ export type OrderView = {
   paymentMethod: PaymentMethod | null
   paymentStatus: PaymentStatus
   riderName: string | null
+  cancellationReason: string | null
   createdAt: string
 }
 
 export type PublicOrderView = OrderView & {
+  preparingAt: number | null
+  readyAt: number | null
+  acceptedAt: number | null
   completedAt: number | null
   cancelledAt: number | null
 }

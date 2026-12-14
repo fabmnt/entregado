@@ -175,7 +175,14 @@ test("business and file isolation includes riders, anonymous callers and persist
     productPitch: "",
     whatsapp: "+50588888888",
   }
-  for (const slug of ["account-help", "reset-password", "inactive"]) {
+  for (const slug of [
+    "account-help",
+    "reset-password",
+    "inactive",
+    "privacidad",
+    "soporte",
+    "terminos",
+  ]) {
     await expect(
       owner.mutation(api.businesses.create, { ...business, slug })
     ).rejects.toThrow("SLUG_RESERVED")
@@ -328,7 +335,18 @@ test("HTTP registration enforces beta and never accepts an injected role", async
       role: "admin",
     }),
   })
-  expect(blocked.status).toBe(403)
+  // Better Auth masks rejected HTTP signups to prevent account enumeration.
+  expect(blocked.status).toBe(200)
+  expect(blocked.headers.get("set-cookie") ?? "").not.toMatch(
+    /session_token=[^;]+/
+  )
+  expect(await blocked.json()).toMatchObject({ token: null })
+  expect(emails).toHaveLength(0)
+  const account = await t.query(components.betterAuth.adapter.findOne, {
+    model: "user",
+    where: [{ field: "email", value: "blocked@example.com" }],
+  })
+  expect(account).toBeNull()
   expect(await t.run((ctx) => ctx.db.query("users").collect())).toHaveLength(0)
   console.log(
     `HTTP POST /api/auth/sign-up/email with blocked email and role=admin: ${blocked.status}; persisted users=0`

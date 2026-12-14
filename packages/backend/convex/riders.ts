@@ -9,6 +9,7 @@ import { mutation, query } from "./_generated/server"
 import { requireManagedBusiness } from "./access"
 import { createAuth } from "./auth"
 import { isActiveProfile } from "./identity"
+import { patchOrder } from "./orderMetrics"
 import { riderView } from "./schema"
 
 const RIDER_NAME_MAX = 80
@@ -147,10 +148,11 @@ export const setActive = mutation({
         .withIndex("by_riderUserId_and_status", (q) =>
           q.eq("riderUserId", rider._id).eq("status", "accepted")
         )
-        .collect()
+        .take(2)
       for (const order of assigned) {
-        await ctx.db.patch("orders", order._id, {
-          status: "pending",
+        await patchOrder(ctx, order._id, {
+          status: "ready",
+          acceptedAt: undefined,
           riderUserId: undefined,
           riderName: undefined,
         })

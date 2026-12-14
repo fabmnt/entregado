@@ -1,0 +1,22 @@
+---
+import Main from "../layouts/main.astro"
+
+const text = import.meta.env.PUBLIC_TERMS_TEXT?.trim()
+---
+
+<Main title="Términos | Entregado">
+  <main class="mx-auto min-h-[60vh] max-w-3xl px-5 py-12">
+    <a class="underline" href="/">Inicio</a>
+    <h1 class="my-8 text-3xl font-semibold">Términos</h1>
+    {
+      text ? (
+        <p class="whitespace-pre-wrap">{text}</p>
+      ) : (
+        <p>
+          Esta información está pendiente de publicación por el responsable de
+          la plataforma.
+        </p>
+      )
+    }
+  </main>
+</Main>

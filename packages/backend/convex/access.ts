@@ -91,7 +91,7 @@ export async function requireRider(ctx: QueryCtx | MutationCtx): Promise<{
   }
 
   const business = await ctx.db.get("businesses", user.businessId)
-  if (!business) {
+  if (!business || isBusinessSuspended(business)) {
     throw new ConvexError("FORBIDDEN")
   }
 

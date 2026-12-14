@@ -77,8 +77,8 @@ const endpoint = `/api/orders/${order.id}?slug=${encodeURIComponent(slug)}`
         >
           {
             tracking.cancelledAt
-              ? `Cancelado el ${tracking.cancelledAt}`
-              : "Cancelado"
+              ? `Cancelado el ${tracking.cancelledAt}: ${tracking.cancellationReason ?? ""}`
+              : `Cancelado: ${tracking.cancellationReason ?? ""}`
           }
         </p>
       </header>
@@ -139,7 +139,9 @@ const endpoint = `/api/orders/${order.id}?slug=${encodeURIComponent(slug)}`
         <dt class="text-muted-foreground">Pago</dt>
         <dd>
           {paymentMethodLabel(order.paymentMethod)} ·{" "}
-          {paymentStatusLabel(order.paymentStatus)}
+          <span id="tracking-payment"
+            >{paymentStatusLabel(order.paymentStatus)}</span
+          >
         </dd>
       </div>
       <div class="flex flex-col gap-0.5">
@@ -189,17 +191,24 @@ const endpoint = `/api/orders/${order.id}?slug=${encodeURIComponent(slug)}`
         : ""
     }
 
+    const payment = document.getElementById("tracking-payment")
+    if (payment)
+      payment.textContent =
+        tracking.paymentStatus === "paid" ? "Pagado" : "Sin pagar"
+
     const note = element.querySelector<HTMLElement>("#tracking-note")
     if (note) {
       note.hidden = tracking.terminal
+      note.textContent =
+        "Esta página se actualiza sola; no hace falta recargar."
     }
 
     const cancel = element.querySelector<HTMLElement>("#tracking-cancel")
     if (cancel) {
       cancel.hidden = tracking.status !== "cancelled"
       cancel.textContent = tracking.cancelledAt
-        ? `Cancelado el ${tracking.cancelledAt}`
-        : "Cancelado"
+        ? `Cancelado el ${tracking.cancelledAt}: ${tracking.cancellationReason ?? ""}`
+        : `Cancelado: ${tracking.cancellationReason ?? ""}`
     }
 
     for (const step of tracking.steps) {
@@ -229,16 +238,19 @@ const endpoint = `/api/orders/${order.id}?slug=${encodeURIComponent(slug)}`
         const response = await fetch(endpoint, {
           headers: { accept: "application/json" },
         })
-        if (!response.ok) {
-          return
-        }
+        if (!response.ok) throw new Error("Tracking unavailable")
         const tracking = (await response.json()) as OrderTracking
         applyTracking(root, tracking)
         if (tracking.terminal) {
           window.clearInterval(timer)
         }
       } catch {
-        // Transient network errors are ignored; the next tick retries.
+        const note = root.querySelector<HTMLElement>("#tracking-note")
+        if (note) {
+          note.hidden = false
+          note.textContent =
+            "Sin conexión. Reintentando; el estado puede estar desactualizado."
+        }
       }
     }
 

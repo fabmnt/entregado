@@ -5,13 +5,39 @@
     "build": {
       "dependsOn": ["^build"],
       "inputs": ["$TURBO_DEFAULT$", ".env*"],
-      "outputs": ["dist/**"]
+      "outputs": ["dist/**", ".vercel/output/**"],
+      "env": [
+        "VERCEL_ENV",
+        "PUBLIC_WEB_URL",
+        "PUBLIC_BUSINESS_URL",
+        "PUBLIC_CONVEX_URL",
+        "PUBLIC_CONVEX_SITE_URL",
+        "SITE_URL",
+        "ORDER_SERVER_SECRET",
+        "PUBLIC_PRIVACY_TEXT",
+        "PUBLIC_TERMS_TEXT",
+        "PUBLIC_SUPPORT_URL"
+      ]
     },
-    "lint": { "dependsOn": ["^lint"] },
-    "format": { "dependsOn": ["^format"] },
-    "format:check": { "dependsOn": ["^format:check"] },
-    "typecheck": { "dependsOn": ["^typecheck"] },
-    "test": { "dependsOn": ["^test"] },
-    "dev": { "cache": false, "persistent": true }
-  }
+    "lint": {
+      "dependsOn": ["^lint"]
+    },
+    "format": {
+      "dependsOn": ["^format"]
+    },
+    "format:check": {
+      "dependsOn": ["^format:check"]
+    },
+    "typecheck": {
+      "dependsOn": ["^typecheck"]
+    },
+    "test": {
+      "dependsOn": ["^test"]
+    },
+    "dev": {
+      "cache": false,
+      "persistent": true
+    }
+  },
+  "globalDependencies": ["scripts/operations/config.mjs"]
 }
