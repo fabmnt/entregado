@@ -379,3 +379,39 @@ test("el carrito omite identificadores inválidos, ajenos y ocultos sin duplicar
   })
   expect(list.map((item) => item.id)).toEqual([productId])
 })
+
+test("guardar un editor abierto antes de la venta conserva las unidades vendidas", async () => {
+  const { t, owner, args, productId } = await setup(10)
+  const editor = {
+    slug: args.slug,
+    productId,
+    name: "Nombre nuevo",
+    description: "",
+    price: 10,
+    available: true,
+    supportsDelivery: true,
+    clearPhoto: false,
+    stock: 10,
+    originalStock: "10",
+  }
+  await t.mutation(api.orders.create, {
+    ...args,
+    items: [{ productId, quantity: 3 }],
+  })
+  expect(await owner.mutation(api.products.update, editor)).toMatchObject({
+    name: "Nombre nuevo",
+    stock: 7,
+  })
+  await expect(
+    owner.mutation(api.products.update, { ...editor, stock: 20 })
+  ).rejects.toThrow("STOCK_CHANGED")
+  expect(await t.run((ctx) => ctx.db.get("products", productId))).toMatchObject(
+    { stock: 7 }
+  )
+  expect(
+    await t.query(api.businesses.getStoreBySlug, {
+      slug: args.slug,
+      omitProducts: true,
+    })
+  ).toMatchObject({ products: [] })
+})

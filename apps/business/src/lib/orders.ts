@@ -74,7 +74,12 @@ export type CheckoutFieldErrors = Partial<
 
 export type CheckoutResult =
   | { ok: true; order: OrderView }
-  | { ok: false; status: 400; error: string; fieldErrors: CheckoutFieldErrors }
+  | {
+      ok: false
+      status: 400 | 503
+      error: string
+      fieldErrors: CheckoutFieldErrors
+    }
   | { ok: false; status: 404; error: string; fieldErrors: CheckoutFieldErrors }
 
 export type OrderActionResult = { ok: true } | { ok: false; error: string }
@@ -253,11 +258,19 @@ export async function createOrder(
         fieldErrors: { buyerName: "El nombre es obligatorio" },
       }
     }
+    console.error(
+      JSON.stringify({
+        event: "checkout_failed",
+        reason: isConvexErrorCode(error, "FORBIDDEN")
+          ? "server_auth"
+          : "backend",
+      })
+    )
     return {
       ok: false,
-      status: 400,
+      status: 503,
       error:
-        "No se pudo crear el pedido. Revisa disponibilidad, horarios y métodos de pago, o espera unos minutos antes de reintentar.",
+        "No pudimos confirmar el pedido. Intenta de nuevo en unos minutos.",
       fieldErrors: {},
     }
   }

@@ -16,7 +16,7 @@ test.describe("owner catalog", () => {
     const business = await createBusiness(page)
     const product = await createProduct(page, business.slug)
 
-    await page.goto(`/${business.slug}`)
+    await page.goto(`/${business.slug}?cursor=expired`)
     await expect(
       page.getByRole("heading", { name: business.name })
     ).toBeVisible()

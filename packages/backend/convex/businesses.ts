@@ -152,7 +152,7 @@ export const getBySlug = query({
 })
 
 export const getStoreBySlug = query({
-  args: { slug: v.string() },
+  args: { slug: v.string(), omitProducts: v.optional(v.boolean()) },
   returns: v.union(storefront, v.null()),
   handler: async (ctx, args) => {
     const business = await ctx.db
@@ -164,6 +164,8 @@ export const getStoreBySlug = query({
       return null
     }
 
+    if (args.omitProducts)
+      return { business: await toManagedBusiness(ctx, business), products: [] }
     const productRows = await ctx.db
       .query("products")
       .withIndex("by_businessId_and_available", (q) =>
