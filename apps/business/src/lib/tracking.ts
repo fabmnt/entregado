@@ -1,7 +1,5 @@
-import type { FulfillmentMode, OrderStatus } from "@entregado/types"
+import type { OrderStatus, PaymentStatus } from "@entregado/types"
 import type { getPublicOrder } from "./orders"
-
-const NICARAGUA_TIME_ZONE = "America/Managua"
 
 const dateTimeFormatter = new Intl.DateTimeFormat("es-NI", {
   day: "2-digit",
@@ -9,107 +7,102 @@ const dateTimeFormatter = new Intl.DateTimeFormat("es-NI", {
   hour: "2-digit",
   minute: "2-digit",
   hour12: false,
-  timeZone: NICARAGUA_TIME_ZONE,
+  timeZone: "America/Managua",
 })
-
 export type PublicOrder = NonNullable<
   Awaited<ReturnType<typeof getPublicOrder>>
 >
-
-export type TrackingStepKey = "received" | "inProgress" | "finish"
+export type TrackingStepKey =
+  | "received"
+  | "preparing"
+  | "ready"
+  | "inProgress"
+  | "finish"
 export type TrackingStepState = "done" | "current" | "pending"
-
 export type TrackingStep = {
   key: TrackingStepKey
   label: string
   state: TrackingStepState
   time: string | null
 }
-
 export type OrderTracking = {
   status: OrderStatus
   headline: string
   terminal: boolean
   riderName: string | null
   cancelledAt: string | null
+  cancellationReason: string | null
+  paymentStatus: PaymentStatus
   steps: TrackingStep[]
 }
-
 function formatTime(value: string | number | null): string | null {
-  if (value === null) {
-    return null
-  }
-  return dateTimeFormatter.format(new Date(value))
+  return value === null ? null : dateTimeFormatter.format(new Date(value))
 }
-
-function inProgressLabel(fulfillment: FulfillmentMode): string {
-  return fulfillment === "delivery" ? "En reparto" : "Aceptado"
-}
-
-function finishLabel(fulfillment: FulfillmentMode): string {
-  return fulfillment === "delivery" ? "Entregado" : "Listo para retirar"
-}
-
-function headlineLabel(
-  status: OrderStatus,
-  fulfillment: FulfillmentMode
-): string {
-  if (status === "pending") {
-    return "Pedido recibido"
-  }
-  if (status === "cancelled") {
-    return "Pedido cancelado"
-  }
-  if (status === "completed") {
-    return finishLabel(fulfillment)
-  }
-  return fulfillment === "delivery"
-    ? "Tu pedido va en camino"
-    : "Pedido aceptado"
-}
-
-function stepState(done: boolean, current: boolean): TrackingStepState {
-  if (done) {
-    return "done"
-  }
-  return current ? "current" : "pending"
-}
-
 export function buildOrderTracking(order: PublicOrder): OrderTracking {
-  const { fulfillment, status } = order
-  const terminal = status === "completed" || status === "cancelled"
-
-  const advanced = status === "accepted" || status === "completed"
-  // A delivery cancelled after a rider took it still passed the middle step.
-  const inProgressDone =
-    advanced || (status === "cancelled" && order.riderName !== null)
-
+  const delivery = order.fulfillment === "delivery"
+  const headlines: Record<OrderStatus, string> = {
+    pending: "Pedido recibido",
+    preparing: "Tu pedido está en preparación",
+    ready: delivery ? "Listo para reparto" : "Listo para retirar",
+    accepted: "Tu pedido va en camino",
+    completed: delivery ? "Entregado" : "Retirado",
+    cancelled: "Pedido cancelado",
+  }
+  const sequence = [
+    "pending",
+    "preparing",
+    "ready",
+    ...(delivery ? ["accepted"] : []),
+    "completed",
+  ]
+  const terminal = order.status === "completed" || order.status === "cancelled"
+  const rank = sequence.indexOf(order.status)
+  const stages: {
+    key: TrackingStepKey
+    label: string
+    time: string | number | null
+  }[] = [
+    { key: "received", label: "Recibido", time: order.createdAt },
+    { key: "preparing", label: "En preparación", time: order.preparingAt },
+    {
+      key: "ready",
+      label: delivery ? "Listo para reparto" : "Listo para retirar",
+      time: order.readyAt,
+    },
+    ...(delivery
+      ? [
+          {
+            key: "inProgress" as const,
+            label: "En camino",
+            time: order.acceptedAt,
+          },
+        ]
+      : []),
+    {
+      key: "finish",
+      label: delivery ? "Entregado" : "Retirado",
+      time: order.completedAt,
+    },
+  ]
   return {
-    status,
-    headline: headlineLabel(status, fulfillment),
+    status: order.status,
+    headline: headlines[order.status],
     terminal,
     riderName: order.riderName,
     cancelledAt: formatTime(order.cancelledAt),
-    steps: [
-      {
-        key: "received",
-        label: "Recibido",
-        state: "done",
-        time: formatTime(order.createdAt),
-      },
-      {
-        key: "inProgress",
-        label: inProgressLabel(fulfillment),
-        state: stepState(inProgressDone, status === "pending"),
-        // The accepted timestamp is not persisted, so this step has no time.
-        time: null,
-      },
-      {
-        key: "finish",
-        label: finishLabel(fulfillment),
-        state: stepState(status === "completed", status === "accepted"),
-        time: formatTime(order.completedAt),
-      },
-    ],
+    cancellationReason: order.cancellationReason,
+    paymentStatus: order.paymentStatus,
+    steps: stages.map((stage, index) => ({
+      ...stage,
+      time: formatTime(stage.time),
+      state:
+        index < rank ||
+        order.status === "completed" ||
+        (order.status === "cancelled" && stage.time !== null)
+          ? "done"
+          : index === rank && !terminal
+            ? "current"
+            : "pending",
+    })),
   }
 }

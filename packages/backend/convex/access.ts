@@ -13,7 +13,8 @@ export function canManageBusiness(
 ): boolean {
   return (
     user.kind === "admin" ||
-    business.ownerTokenIdentifier === user.tokenIdentifier
+    (user.kind === "business_owner" &&
+      business.ownerTokenIdentifier === user.tokenIdentifier)
   )
 }
 
@@ -90,7 +91,7 @@ export async function requireRider(ctx: QueryCtx | MutationCtx): Promise<{
   }
 
   const business = await ctx.db.get("businesses", user.businessId)
-  if (!business) {
+  if (!business || isBusinessSuspended(business)) {
     throw new ConvexError("FORBIDDEN")
   }
 

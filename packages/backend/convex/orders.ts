@@ -12,6 +12,7 @@ import {
   requireManagedBusiness,
   requireRider,
 } from "./access"
+import { insertOrderMetrics, patchOrder } from "./orderMetrics"
 import { parseNicaraguaE164 } from "./phone"
 import { productSupportsDelivery } from "./products"
 import {
@@ -72,6 +73,7 @@ async function toOrderView(ctx: QueryCtx | MutationCtx, doc: Doc<"orders">) {
     paymentStatus: doc.paymentStatus ?? "pending",
     riderName: doc.riderName ?? null,
     createdAt: new Date(doc._creationTime).toISOString(),
+    cancellationReason: doc.cancellationReason ?? null,
   }
 }
 
@@ -93,8 +95,8 @@ function assertOpenOrder(order: Doc<"orders">) {
   }
 }
 
-// Public receipts are unauthenticated, so hide buyer PII. Only the last
-// 4 digits are shown for confirmation; the location stays owner-only.
+// Public receipts hide the buyer name and location. Only the last four
+// phone digits are shown for confirmation.
 function maskBuyerPhone(phone: string): string {
   const digits = phone.replace(/\D/g, "")
   const last4 = digits.slice(-4)
@@ -111,8 +113,12 @@ async function toPublicOrderView(
   const order = await toOrderView(ctx, doc)
   return {
     ...order,
+    buyerName: "Cliente",
     buyerPhone: maskBuyerPhone(order.buyerPhone),
     buyerLocation: null,
+    preparingAt: doc.preparingAt ?? null,
+    readyAt: doc.readyAt ?? null,
+    acceptedAt: doc.acceptedAt ?? null,
     completedAt: doc.completedAt ?? null,
     cancelledAt: doc.cancelledAt ?? null,
   }
@@ -246,16 +252,24 @@ export const listForRider = query({
         q
           .eq("businessId", business._id)
           .eq("fulfillment", "delivery")
-          .eq("status", "pending")
+          .eq("status", "ready")
       )
       .order("asc")
       .take(ORDER_LIST_LIMIT)
 
     return {
       businessName: business.name,
-      current: accepted[0] ? await toOrderView(ctx, accepted[0]) : null,
+      current:
+        accepted[0]?.businessId === business._id
+          ? await toOrderView(ctx, accepted[0])
+          : null,
       recommendedId: pendingRows[0]?._id ?? null,
-      pending: await listOrderViews(ctx, pendingRows),
+      pending: (await listOrderViews(ctx, pendingRows)).map((order) => ({
+        ...order,
+        buyerName: "Cliente",
+        buyerPhone: "",
+        buyerLocation: null,
+      })),
     }
   },
 })
@@ -315,6 +329,7 @@ export const create = mutation({
       paymentMethod: args.paymentMethod,
       paymentStatus: "pending",
     })
+    await insertOrderMetrics(ctx, id)
     for (const item of items) {
       await ctx.db.insert("orderItems", { orderId: id, ...item })
     }
@@ -336,7 +351,7 @@ export const accept = mutation({
     if (!order || order.businessId !== business._id) {
       throw new ConvexError("NOT_FOUND")
     }
-    if (order.fulfillment !== "delivery" || order.status !== "pending") {
+    if (order.fulfillment !== "delivery" || order.status !== "ready") {
       throw new ConvexError("ORDER_NOT_AVAILABLE")
     }
 
@@ -352,8 +367,9 @@ export const accept = mutation({
 
     // The owner edits the rider name in the panel, so prefer that profile name.
     const riderName = rider.name?.trim() || user.name.trim() || user.email
-    await ctx.db.patch("orders", order._id, {
+    await patchOrder(ctx, order._id, {
       status: "accepted",
+      acceptedAt: Date.now(),
       riderUserId: rider._id,
       riderName,
     })
@@ -374,11 +390,21 @@ export const completeAsRider = mutation({
     if (!order || order.businessId !== business._id) {
       throw new ConvexError("NOT_FOUND")
     }
-    if (order.status !== "accepted" || order.riderUserId !== rider._id) {
+    if (
+      order.fulfillment !== "delivery" ||
+      order.status !== "accepted" ||
+      order.riderUserId !== rider._id
+    ) {
       throw new ConvexError("ORDER_NOT_AVAILABLE")
     }
 
-    await ctx.db.patch("orders", order._id, {
+    if (order.paymentMethod === "transfer" && order.paymentStatus !== "paid") {
+      throw new ConvexError("PAYMENT_REQUIRED")
+    }
+    await patchOrder(ctx, order._id, {
+      ...(order.paymentMethod === "cash_on_delivery"
+        ? { paymentStatus: "paid" as const, paidAt: Date.now() }
+        : {}),
       status: "completed",
       open: false,
       completedAt: Date.now(),
@@ -403,9 +429,17 @@ export const completeAsOwner = mutation({
     if (order.fulfillment !== "pickup") {
       throw new ConvexError("ORDER_NOT_AVAILABLE")
     }
-    assertOpenOrder(order)
+    if (order.status !== "ready") {
+      throw new ConvexError("ORDER_NOT_AVAILABLE")
+    }
 
-    await ctx.db.patch("orders", order._id, {
+    if (order.paymentMethod === "transfer" && order.paymentStatus !== "paid") {
+      throw new ConvexError("PAYMENT_REQUIRED")
+    }
+    await patchOrder(ctx, order._id, {
+      ...(order.paymentMethod === "cash_on_delivery"
+        ? { paymentStatus: "paid" as const, paidAt: Date.now() }
+        : {}),
       status: "completed",
       open: false,
       completedAt: Date.now(),
@@ -419,7 +453,7 @@ export const completeAsOwner = mutation({
 })
 
 export const cancelAsOwner = mutation({
-  args: { slug: v.string(), orderId: v.id("orders") },
+  args: { slug: v.string(), orderId: v.id("orders"), reason: v.string() },
   returns: orderView,
   handler: async (ctx, args) => {
     const business = await requireManagedBusiness(ctx, args.slug)
@@ -428,8 +462,11 @@ export const cancelAsOwner = mutation({
       throw new ConvexError("NOT_FOUND")
     }
     assertOpenOrder(order)
+    const reason = args.reason.trim()
+    if (!reason || reason.length > 500) throw new ConvexError("INVALID_REASON")
 
-    await ctx.db.patch("orders", order._id, {
+    await patchOrder(ctx, order._id, {
+      cancellationReason: reason,
       status: "cancelled",
       open: false,
       cancelledAt: Date.now(),
@@ -456,7 +493,8 @@ export const setPaidAsOwner = mutation({
       throw new ConvexError("NOT_FOUND")
     }
 
-    await ctx.db.patch("orders", order._id, {
+    if (order.status === "cancelled") throw new ConvexError("ORDER_NOT_OPEN")
+    await patchOrder(ctx, order._id, {
       paymentStatus: args.paid ? "paid" : "pending",
       paidAt: args.paid ? Date.now() : undefined,
     })
@@ -465,5 +503,59 @@ export const setPaidAsOwner = mutation({
       throw new Error("Update did not persist the order")
     }
     return await toOrderView(ctx, row)
+  },
+})
+
+export const advanceAsOwner = mutation({
+  args: {
+    slug: v.string(),
+    orderId: v.id("orders"),
+    status: v.union(v.literal("preparing"), v.literal("ready")),
+  },
+  returns: orderView,
+  handler: async (ctx, args) => {
+    const business = await requireManagedBusiness(ctx, args.slug)
+    const order = await ctx.db.get("orders", args.orderId)
+    if (!order || order.businessId !== business._id)
+      throw new ConvexError("NOT_FOUND")
+    const expected = args.status === "preparing" ? "pending" : "preparing"
+    if (order.status !== expected) throw new ConvexError("ORDER_NOT_AVAILABLE")
+    await patchOrder(ctx, order._id, {
+      status: args.status,
+      ...(args.status === "preparing"
+        ? { preparingAt: Date.now() }
+        : { readyAt: Date.now() }),
+    })
+    return await toOrderView(ctx, { ...order, status: args.status })
+  },
+})
+
+export const history = query({
+  args: {
+    slug: v.string(),
+    from: v.number(),
+    to: v.number(),
+    paginationOpts: paginationOptsValidator,
+  },
+  returns: paginationResultValidator(orderView),
+  handler: async (ctx, args) => {
+    const business = await requireManagedBusiness(ctx, args.slug)
+    if (
+      !Number.isFinite(args.from) ||
+      !Number.isFinite(args.to) ||
+      args.from >= args.to
+    )
+      throw new ConvexError("INVALID_DATE")
+    const result = await ctx.db
+      .query("orders")
+      .withIndex("by_businessId", (q) =>
+        q
+          .eq("businessId", business._id)
+          .gte("_creationTime", args.from)
+          .lt("_creationTime", args.to)
+      )
+      .order("desc")
+      .paginate(args.paginationOpts)
+    return { ...result, page: await listOrderViews(ctx, result.page) }
   },
 })

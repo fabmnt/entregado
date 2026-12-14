@@ -1,0 +1,118 @@
+---
+import { buttonVariants } from "@workspace/ui/components/button"
+import { getManagedBusiness } from "../../../lib/businesses"
+import { z } from "zod"
+import { withCursorFallback } from "../../../lib/pagination"
+import Layout from "../../../layouts/main.astro"
+import { api, getConvexClient } from "../../../lib/convex"
+import { orderStatusLabel, paymentStatusLabel } from "../../../lib/orders"
+import { formatCordoba } from "@entregado/utils"
+
+const slug = Astro.params.slug!
+const token = Astro.locals.convexToken
+if (!token) return Astro.redirect("/login", 303)
+const business = await getManagedBusiness(slug, token)
+if (!business) return new Response(null, { status: 404 })
+const today = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "America/Managua",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+}).format(new Date())
+const requestedDate = Astro.url.searchParams.get("date") ?? today
+const from = Date.parse(`${requestedDate}T00:00:00-06:00`)
+if (!z.iso.date().safeParse(requestedDate).success || !Number.isFinite(from))
+  return new Response("Fecha inválida", { status: 400 })
+const client = getConvexClient(token)
+const args = { slug, from, to: from + 86400000 }
+const page = await withCursorFallback(
+  Astro.url.searchParams.get("cursor"),
+  (cursor) =>
+    client.query(api.orders.history, {
+      ...args,
+      paginationOpts: { numItems: 20, cursor },
+    })
+)
+const summary = await client.query(api.orderMetrics.daily, { slug, from })
+---
+
+<Layout title="Historial de pedidos">
+  <main class="mx-auto flex max-w-lg flex-col gap-6 p-6">
+    <a href={`/admin/${slug}/sales`}>Volver a pedidos</a>
+    <h1 class="text-xl font-medium">Historial y resumen diario</h1>
+    <form class="flex flex-wrap items-end gap-3">
+      <label class="flex flex-col gap-2 text-sm"
+        >Fecha en Nicaragua <input
+          class="rounded-md border border-border bg-background px-3 py-2"
+          type="date"
+          name="date"
+          value={requestedDate}
+          required
+        /></label
+      ><button class={buttonVariants({ variant: "outline" })}>Consultar</button>
+    </form>
+    <section
+      class="flex flex-col gap-2 rounded-lg border border-border p-4 text-sm"
+      aria-label="Resumen diario"
+    >
+      {
+        !summary.ready ? (
+          <p role="status">
+            El resumen diario está pendiente de inicialización.
+          </p>
+        ) : (
+          <>
+            <p>Ventas: {formatCordoba(summary.sales)}</p>
+            <p>Cobrado: {formatCordoba(summary.collected)}</p>
+            <p>Pendiente: {formatCordoba(summary.pending)}</p>
+            <p>Completados: {summary.completed}</p>
+            <p>Cancelados: {summary.cancelled}</p>
+          </>
+        )
+      }
+      <p class="mt-2 text-xs text-muted-foreground">
+        Pedidos creados en la fecha elegida. Las cancelaciones se excluyen de
+        los importes.
+      </p>
+    </section>
+    <ul class="flex flex-col gap-4">
+      {
+        page.page.map((order) => (
+          <li class="border-b border-border pb-4 text-sm">
+            <details class="flex flex-col gap-2">
+              <summary class="cursor-pointer py-2 font-medium">
+                {order.buyerName} · {orderStatusLabel(order.status)} ·{" "}
+                {formatCordoba(order.totalPrice)}
+              </summary>
+              <>
+                <p>
+                  {order.buyerPhone} · {order.buyerLocation}
+                </p>
+                <p>{paymentStatusLabel(order.paymentStatus)}</p>
+              </>
+              <ul>
+                {order.items.map((item) => (
+                  <li>
+                    {item.quantity} × {item.productName}
+                  </li>
+                ))}
+              </ul>
+              {order.cancellationReason && (
+                <p>Motivo: {order.cancellationReason}</p>
+              )}
+            </details>
+          </li>
+        ))
+      }
+    </ul>
+    {
+      !page.isDone && (
+        <a
+          href={`?date=${requestedDate}&cursor=${encodeURIComponent(page.continueCursor)}`}
+        >
+          Siguiente página
+        </a>
+      )
+    }
+  </main>
+</Layout>

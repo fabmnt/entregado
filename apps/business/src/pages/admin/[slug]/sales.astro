@@ -1,4 +1,5 @@
 ---
+import LiveOrders from "../../../components/live-orders.astro"
 import type { Id } from "@entregado/backend"
 import type { OrderView } from "@entregado/types"
 import { buttonVariants } from "@workspace/ui/components/button"
@@ -8,6 +9,7 @@ import PaginationNav from "../../../components/pagination-nav.astro"
 import Layout from "../../../layouts/main.astro"
 import { getManagedBusiness } from "../../../lib/businesses"
 import {
+  advanceOrderAsOwner,
   cancelOrderAsOwner,
   completeOrderAsOwner,
   fulfillmentLabel,
@@ -43,10 +45,17 @@ if (Astro.request.method === "POST") {
   const intent = String(form.get("intent") ?? "")
   let result: OrderActionResult
 
-  if (intent === "complete") {
+  if (intent === "preparing" || intent === "ready") {
+    result = await advanceOrderAsOwner(slug, orderId, token, intent)
+  } else if (intent === "complete") {
     result = await completeOrderAsOwner(slug, orderId, token)
   } else if (intent === "cancel") {
-    result = await cancelOrderAsOwner(slug, orderId, token)
+    result = await cancelOrderAsOwner(
+      slug,
+      orderId,
+      token,
+      String(form.get("reason") ?? "")
+    )
   } else if (intent === "pay") {
     result = await setOrderPaidAsOwner(slug, orderId, true, token)
   } else if (intent === "unpay") {
@@ -69,6 +78,7 @@ function orderSummary(order: OrderView) {
 ---
 
 <Layout title={`Pedidos | ${business.name}`}>
+  <LiveOrders />
   <main class="mx-auto flex min-h-svh w-full max-w-lg flex-col gap-8 p-6">
     <AdminNav slug={business.slug} name={business.name} current="sales" />
 
@@ -80,6 +90,7 @@ function orderSummary(order: OrderView) {
       ) : null
     }
 
+    <a href={`/admin/${slug}/history`}>Historial y resumen diario</a>
     <section class="flex flex-col gap-4" aria-labelledby="open-orders-heading">
       <h2 id="open-orders-heading" class="text-sm font-medium">En curso</h2>
       {
@@ -118,7 +129,25 @@ function orderSummary(order: OrderView) {
                   </p>
                 ) : null}
                 <div class="flex flex-wrap gap-3">
-                  {order.fulfillment === "pickup" ? (
+                  {order.status === "pending" ||
+                  order.status === "preparing" ? (
+                    <form method="post">
+                      <input type="hidden" name="orderId" value={order.id} />
+                      <button
+                        class={buttonVariants()}
+                        name="intent"
+                        value={
+                          order.status === "pending" ? "preparing" : "ready"
+                        }
+                      >
+                        {order.status === "pending"
+                          ? "Confirmar y preparar"
+                          : "Marcar listo"}
+                      </button>
+                    </form>
+                  ) : null}
+                  {order.fulfillment === "pickup" &&
+                  order.status === "ready" ? (
                     <form method="post">
                       <input type="hidden" name="orderId" value={order.id} />
                       <button
@@ -127,7 +156,10 @@ function orderSummary(order: OrderView) {
                         name="intent"
                         value="complete"
                       >
-                        Completar
+                        {order.paymentMethod === "cash_on_delivery" &&
+                        order.paymentStatus === "pending"
+                          ? "Confirmar cobro y retiro"
+                          : "Confirmar retiro"}
                       </button>
                     </form>
                   ) : null}
@@ -154,6 +186,13 @@ function orderSummary(order: OrderView) {
                   </form>
                   <form method="post">
                     <input type="hidden" name="orderId" value={order.id} />
+                    <input
+                      name="reason"
+                      required
+                      maxlength="500"
+                      placeholder="Motivo de cancelación"
+                      aria-label="Motivo de cancelación"
+                    />
                     <button
                       class={buttonVariants({ variant: "ghost" })}
                       type="submit"
